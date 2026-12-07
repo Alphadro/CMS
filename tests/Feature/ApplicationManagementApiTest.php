@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Enums\UserRole;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+final class ApplicationManagementApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\CmsRoleSeeder::class);
+    }
+
+    public function test_author_can_create_list_update_and_delete_an_application(): void
+    {
+        $author = $this->userWithRole(UserRole::Author);
+
+        $created = $this->actingAs($author)->postJson('/api/v1/admin/applications', [
+            'locale' => 'fa',
+            'title' => 'اپلیکیشن نمونه',
+            'slug' => 'sample-app',
+            'description' => 'توضیحات اپلیکیشن',
+            'developer_name' => 'AFPedia',
+            'version' => '1.0.0',
+            'package_identifier' => 'org.example.app',
+            'platforms' => ['android', 'ios'],
+            'technical_info' => ['minimum_os' => '10'],
+            'downloads' => [[
+                'store' => 'google_play',
+                'platform' => 'android',
+                'url' => 'https://play.google.com/store/apps/details?id=org.example.app',
+            ]],
+        ])->assertCreated()
+            ->assertJsonPath('data.translations.0.title', 'اپلیکیشن نمونه')
+            ->assertJsonPath('data.application_translations.0.description', 'توضیحات اپلیکیشن')
+            ->assertJsonPath('data.downloads.0.store', 'google_play');
+
+        $id = $created->json('data.id');
+
+        $this->actingAs($author)->getJson('/api/v1/admin/applications')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $id);
+
+        $this->actingAs($author)->patchJson('/api/v1/admin/applications/'.$id, [
+            'locale' => 'fa',
+            'title' => 'اپلیکیشن ویرایش‌شده',
+            'slug' => 'sample-app-updated',
+            'version' => '1.1.0',
+            'downloads' => [],
+        ])->assertOk()
+            ->assertJsonPath('data.translations.0.title', 'اپلیکیشن ویرایش‌شده')
+            ->assertJsonPath('data.application_translations.0.description', 'توضیحات اپلیکیشن')
+            ->assertJsonPath('data.version', '1.1.0')
+            ->assertJsonCount(0, 'data.downloads');
+
+        $this->actingAs($author)->deleteJson('/api/v1/admin/applications/'.$id)->assertNoContent();
+        $this->assertDatabaseMissing('applications', ['id' => $id]);
+    }
+
+    public function test_application_endpoints_require_authentication_and_active_content_editor(): void
+    {
+        $this->getJson('/api/v1/admin/applications')->assertUnauthorized();
+
+        $manager = $this->userWithRole(UserRole::OrganizationManager);
+        $this->actingAs($manager)->getJson('/api/v1/admin/applications')->assertOk();
+
+        $inactive = $this->userWithRole(UserRole::Author, false);
+        $this->actingAs($inactive)->getJson('/api/v1/admin/applications')->assertForbidden();
+    }
+
+    public function test_application_slug_is_unique_per_locale_and_can_be_published(): void
+    {
+        $author = $this->userWithRole(UserRole::Author);
+        $payload = [
+            'locale' => 'fa',
+            'title' => 'اپلیکیشن اول',
+            'slug' => 'unique-app',
+            'status' => 'published',
+        ];
+
+        $created = $this->actingAs($author)->postJson('/api/v1/admin/applications', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.translations.0.status', 'published');
+
+        $this->assertDatabaseHas('content_revisions', [
+            'translation_id' => $created->json('data.translations.0.id'),
+        ]);
+
+        $this->actingAs($author)->postJson('/api/v1/admin/applications', [
+            ...$payload,
+            'title' => 'اپلیکیشن دوم',
+        ])->assertUnprocessable()->assertJsonValidationErrors('slug');
+    }
+
+    private function userWithRole(UserRole $role, bool $active = true): User
+    {
+        $user = User::query()->create([
+            'name' => $role->value,
+            'email' => Str::lower($role->value).'-'.Str::uuid().'@example.org',
+            'password' => 'ValidPassword123',
+            'role' => $role,
+            'is_active' => $active,
+        ]);
+
+        $assignedRole = Role::query()
+            ->where('normalized_name', mb_strtoupper($role->value))
+            ->firstOrFail();
+        $user->roles()->attach($assignedRole);
+
+        return $user;
+    }
+}
