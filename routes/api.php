@@ -15,6 +15,7 @@ Route::get('/v1/health', fn () => response()->json([
 ]));
 
 Route::prefix('/v1/public')->group(function (): void {
+    Route::get('categories', [PublicContentController::class, 'categories']);
     Route::get('pages', [PublicContentController::class, 'pages']);
     Route::get('pages/{slug}', [PublicContentController::class, 'page']);
     Route::get('applications', [PublicContentController::class, 'applications']);

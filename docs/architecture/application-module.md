@@ -64,3 +64,10 @@ Admin endpoints (`POST /api/v1/admin/applications`, `PUT|PATCH /api/v1/admin/app
 - Detaching never deletes the file from the media library.
 
 Public endpoints (`/api/v1/public/applications` and `/api/v1/public/applications/{slug}`) expose `icon` (object or `null`), `screenshots`, `prayer_pdfs` and `audio` (arrays ordered by `position`). Each item contains `id`, `original_name`, `mime_type`, `size` and `url`. Only published applications are returned.
+
+## Categories, filtering and related applications
+
+- Admin application endpoints accept `category_ids` (replace semantics like `media`: absent keeps, `[]` clears). Categories must be active and have scope `content` or `application`; otherwise a 422 is returned. Responses include `category_ids`.
+- `GET /api/v1/public/categories?locale=fa[&scope=application]` lists active categories that have a translation in the locale (`id`, `parent_id`, `scope`, `position`, `name`, `slug`, `description`).
+- Published applications expose `categories` (same shape). `GET /api/v1/public/applications` and `GET /api/v1/public/audio-video` accept `category=<slug>` (the category slug in the requested locale).
+- `GET /api/v1/public/applications/{slug}` includes `related_applications`: up to six other published applications of the locale (`id`, `slug`, `title`, `excerpt`, `icon`).

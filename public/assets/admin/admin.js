@@ -39,6 +39,7 @@ const configs = {
             ['prayer_text', 'متن دعا', 'textarea'],
             ['privacy_policy', 'سیاست حریم خصوصی', 'textarea'],
             ['downloads_json', 'لینک‌های دانلود (JSON)', 'textarea'],
+            ['category_ids', 'دسته‌بندی‌ها', 'relation', 'categories'],
             ['icon_id', 'آیکون اپلیکیشن', 'relation', 'media:image'],
             ['screenshot_ids', 'اسکرین‌شات‌ها (چندانتخابی)', 'relation', 'media:image'],
             ['prayer_pdf_ids', 'فایل PDF متن دعا', 'relation', 'media:pdf'],
@@ -252,7 +253,9 @@ function relationOptions(field, currentValue) {
             return true;
         });
     } else if (relation === 'categories') {
-        const selectedType = $('fields').querySelector('[name="type"]')?.value || editing?.type || 'audio';
+        const selectedType = moduleName === 'applications'
+            ? 'application'
+            : ($('fields').querySelector('[name="type"]')?.value || editing?.type || 'audio');
         const selectedScope = $('fields').querySelector('[name="scope"]')?.value || editing?.scope || 'content';
         records = (optionCache.categories || []).filter(record => {
             if (key === 'parent_id') {
@@ -297,7 +300,9 @@ function renderField(field, item) {
                 + escapeHtml(({ draft: 'پیش‌نویس', published: 'منتشرشده', audio: 'صوت', video: 'تصویر', 1: 'بله', 0: 'خیر' })[option] || option)
                 + '</option>').join('') + '</select></label>';
     }
-    return '<label>' + label + '<input name="' + key + '" type="' + type + '" '
+    const required = ['locale', 'title', 'name', 'slug'].includes(key);
+    return '<label>' + label + (required ? ' <span style="color:#b42318">*</span>' : '') + '<input name="' + key + '" type="' + type + '" '
+        + (required ? 'required ' : '')
         + (type === 'file' ? 'required' : 'value="' + escapeHtml(value) + '"') + '></label>';
 }
 
@@ -435,6 +440,7 @@ $('table-body').addEventListener('click', async event => {
             }
             if (moduleName === 'applications') {
                 const mediaOf = role => (record.media || []).filter(file => file.role === role).map(file => file.id);
+                merged.category_ids = record.category_ids || [];
                 merged.icon_id = mediaOf('icon')[0] ?? '';
                 merged.screenshot_ids = mediaOf('screenshot');
                 merged.prayer_pdf_ids = mediaOf('prayer_pdf');

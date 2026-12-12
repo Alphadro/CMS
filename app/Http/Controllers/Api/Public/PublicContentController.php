@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Public;
 
 use App\Models\Application;
+use App\Models\Category;
 use App\Models\Content;
 use App\Models\ContentTranslation;
 use App\Models\Media;
@@ -38,9 +39,12 @@ final class PublicContentController extends Controller
         $filters = $this->filters($request);
         $query = Application::query()
             ->whereHas('content', fn ($q) => $q->where('type', 'application')->whereHas('translations', fn ($t) => $t->where('locale', $filters['locale'])->where('status', 'published')))
+            ->when($filters['category'] ?? null, fn ($q, $slug) => $q->whereHas('content', fn ($c) => $this->inCategory($c, $slug, $filters['locale'])))
             ->with([
                 'content.translations' => fn ($q) => $q->where('locale', $filters['locale'])->where('status', 'published'),
                 'content.media',
+                'content.categories' => fn ($q) => $q->where('is_active', true),
+                'content.categories.translations' => fn ($q) => $q->where('locale', $filters['locale']),
                 'translations' => fn ($q) => $q->where('locale', $filters['locale']),
                 'downloads' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
             ])->latest('updated_at');
@@ -55,10 +59,14 @@ final class PublicContentController extends Controller
             ->with([
                 'content.translations' => fn ($q) => $q->where('locale', $locale)->where('status', 'published'),
                 'content.media',
+                'content.categories' => fn ($q) => $q->where('is_active', true),
+                'content.categories.translations' => fn ($q) => $q->where('locale', $locale),
                 'translations' => fn ($q) => $q->where('locale', $locale),
                 'downloads' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
             ])->firstOrFail();
-        return response()->json(['data' => $this->applicationData($application)]);
+        $data = $this->applicationData($application);
+        $data['related_applications'] = $this->relatedApplications($application, $locale);
+        return response()->json(['data' => $data]);
     }
 
     public function audioVideo(Request $request): JsonResponse
@@ -66,10 +74,12 @@ final class PublicContentController extends Controller
         $filters = $request->validate([
             'locale' => ['required', 'string', 'max:12'],
             'type' => ['sometimes', Rule::in(['audio', 'video'])],
+            'category' => ['sometimes', 'string', 'max:160'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
         $query = Content::query()->whereIn('type', isset($filters['type']) ? [$filters['type']] : ['audio', 'video'])
             ->whereHas('translations', fn ($q) => $q->where('locale', $filters['locale'])->where('status', 'published'))
+            ->when($filters['category'] ?? null, fn ($q, $slug) => $this->inCategory($q, $slug, $filters['locale']))
             ->with([
                 'translations' => fn ($q) => $q->where('locale', $filters['locale'])->where('status', 'published'),
                 'media',
@@ -118,8 +128,77 @@ final class PublicContentController extends Controller
     {
         return $request->validate([
             'locale' => ['required', 'string', 'max:12'],
+            'category' => ['sometimes', 'string', 'max:160'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]) + ['per_page' => 15];
+    }
+
+    /** Restricts a content query to active categories identified by their slug in the given locale. */
+    private function inCategory($query, string $slug, string $locale)
+    {
+        return $query->whereHas('categories', fn ($q) => $q->where('is_active', true)
+            ->whereHas('translations', fn ($t) => $t->where('locale', $locale)->where('slug', $slug)));
+    }
+
+    private function categoryData(Category $category, string $locale): array
+    {
+        $translation = $category->translations->firstWhere('locale', $locale);
+
+        return [
+            'id' => $category->getKey(),
+            'parent_id' => $category->parent_id,
+            'scope' => $category->scope,
+            'position' => $category->position,
+            'name' => $translation?->name,
+            'slug' => $translation?->slug,
+            'description' => $translation?->description,
+        ];
+    }
+
+    public function categories(Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'locale' => ['required', 'string', 'max:12'],
+            'scope' => ['sometimes', 'string', 'max:32'],
+        ]);
+
+        $categories = Category::query()
+            ->where('is_active', true)
+            ->when($filters['scope'] ?? null, fn ($q, $scope) => $q->where('scope', $scope))
+            ->whereHas('translations', fn ($q) => $q->where('locale', $filters['locale']))
+            ->with(['translations' => fn ($q) => $q->where('locale', $filters['locale'])])
+            ->orderBy('position')->orderBy('id')
+            ->get();
+
+        return response()->json([
+            'data' => $categories->map(fn (Category $category) => $this->categoryData($category, $filters['locale']))->values(),
+        ]);
+    }
+
+    /** Other published applications for the "more apps" block of an application page. */
+    private function relatedApplications(Application $current, string $locale): array
+    {
+        return Application::query()
+            ->where('id', '!=', $current->getKey())
+            ->whereHas('content', fn ($q) => $q->where('type', 'application')
+                ->whereHas('translations', fn ($t) => $t->where('locale', $locale)->where('status', 'published')))
+            ->with([
+                'content.translations' => fn ($q) => $q->where('locale', $locale)->where('status', 'published'),
+                'content.media',
+            ])
+            ->latest('updated_at')->limit(6)->get()
+            ->map(function (Application $application): array {
+                $translation = $application->content->translations->first();
+                $icon = $application->content->media->first(fn (Media $media) => $media->pivot->role === 'icon');
+
+                return [
+                    'id' => $application->getKey(),
+                    'slug' => $translation?->slug,
+                    'title' => $translation?->title,
+                    'excerpt' => $translation?->excerpt,
+                    'icon' => $icon ? $this->mediaData($icon) : null,
+                ];
+            })->values()->all();
     }
 
     private function locale(Request $request): string
@@ -198,6 +277,8 @@ final class PublicContentController extends Controller
             'total_votes' => $application->total_votes, 'average_rating' => $application->average_rating,
             'description' => $details?->description, 'prayer_text' => $details?->prayer_text,
             'privacy_policy' => $details?->privacy_policy, 'technical_info' => $details?->technical_info,
+            'categories' => $application->content->categories
+                ->map(fn (Category $category) => $this->categoryData($category, $translation?->locale ?? ''))->values(),
             'icon' => $byRole('icon')->first(), 'screenshots' => $byRole('screenshot'),
             'prayer_pdfs' => $byRole('prayer_pdf'), 'audio' => $byRole('audio'),
             'downloads' => $application->downloads->map(fn ($download) => [
