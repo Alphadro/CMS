@@ -20,6 +20,14 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinutes(15, 10)->by($email.'|'.$request->ip());
         });
+
+        RateLimiter::for('public-api', fn (Request $request): Limit => Limit::perMinute(
+            (int) config('cms.rate_limits.public_api'),
+        )->by($request->ip()));
+
+        RateLimiter::for('admin-api', fn (Request $request): Limit => Limit::perMinute(
+            (int) config('cms.rate_limits.admin_api'),
+        )->by((string) ($request->user()?->getKey() ?? $request->ip())));
     }
 
     public function register(): void

@@ -14,7 +14,7 @@ Route::get('/v1/health', fn () => response()->json([
     'application' => 'afpedia-cms',
 ]));
 
-Route::prefix('/v1/public')->group(function (): void {
+Route::prefix('/v1/public')->middleware('throttle:public-api')->group(function (): void {
     Route::get('categories', [PublicContentController::class, 'categories']);
     Route::get('pages', [PublicContentController::class, 'pages']);
     Route::get('pages/{slug}', [PublicContentController::class, 'page']);
@@ -33,7 +33,7 @@ Route::middleware(['auth:sanctum', 'active'])->get('/v1/user', function (Request
     ]);
 });
 
-Route::prefix('/v1/admin')->middleware(['auth:sanctum', 'active', 'can:ContentEditors'])->group(function (): void {
+Route::prefix('/v1/admin')->middleware(['auth:sanctum', 'active', 'can:ContentEditors', 'throttle:admin-api'])->group(function (): void {
     Route::patch('audio-video-content/reorder', [AudioVideoContentController::class, 'reorder']);
     Route::put('categories/{id}/contents', [CategoryController::class, 'syncContents']);
     Route::get('categories/{id}/contents', [CategoryController::class, 'contents']);
