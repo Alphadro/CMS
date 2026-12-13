@@ -27,5 +27,6 @@
 <script>
 window.AFPEDIA_MODULE = @json($module);
 </script>
+<script src="{{ asset('assets/admin/form-record.js') }}" defer></script>
 <script src="{{ asset('assets/admin/admin.js') }}" defer></script>
 @endpush

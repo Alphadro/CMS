@@ -432,7 +432,7 @@ $('table-body').addEventListener('click', async event => {
         try {
             const response = await request(cfg.endpoint + '/' + id);
             const record = response.data;
-            const merged = { ...record, ...(record.translations?.find(row => row.locale === 'fa') || record.translations?.[0] || {}) };
+            const merged = AFPediaAdmin.mergeRecord(record);
             if (moduleName === 'audio-video') {
                 merged.media_id = record.media?.id ?? '';
                 merged.category_ids = record.category_ids || [];
