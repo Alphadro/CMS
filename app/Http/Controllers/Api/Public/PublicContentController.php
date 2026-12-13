@@ -12,6 +12,7 @@ use App\Models\Media;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -37,6 +38,7 @@ final class PublicContentController extends Controller
     public function applications(Request $request): JsonResponse
     {
         $filters = $this->filters($request);
+        $sort = $request->validate(['sort' => ['sometimes', Rule::in(['latest', 'oldest', 'popular', 'title'])]])['sort'] ?? 'latest';
         $query = Application::query()
             ->whereHas('content', fn ($q) => $q->where('type', 'application')->whereHas('translations', fn ($t) => $t->where('locale', $filters['locale'])->where('status', 'published')))
             ->when($filters['category'] ?? null, fn ($q, $slug) => $q->whereHas('content', fn ($c) => $this->inCategory($c, $slug, $filters['locale'])))
@@ -47,7 +49,8 @@ final class PublicContentController extends Controller
                 'content.categories.translations' => fn ($q) => $q->where('locale', $filters['locale']),
                 'translations' => fn ($q) => $q->where('locale', $filters['locale']),
                 'downloads' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
-            ])->latest('updated_at');
+            ]);
+        $this->orderApplications($query, $sort, $filters['locale']);
         return $this->paginated($query->paginate($filters['per_page']), fn (Application $application) => $this->applicationData($application));
     }
 
@@ -75,6 +78,7 @@ final class PublicContentController extends Controller
             'locale' => ['required', 'string', 'max:12'],
             'type' => ['sometimes', Rule::in(['audio', 'video'])],
             'category' => ['sometimes', 'string', 'max:160'],
+            'sort' => ['sometimes', Rule::in(['manual', 'latest', 'oldest', 'title'])],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
         $query = Content::query()->whereIn('type', isset($filters['type']) ? [$filters['type']] : ['audio', 'video'])
@@ -85,7 +89,8 @@ final class PublicContentController extends Controller
                 'media',
                 'categories' => fn ($q) => $q->where('is_active', true),
                 'categories.translations' => fn ($q) => $q->where('locale', $filters['locale']),
-            ])->orderBy('sort_order')->orderByDesc('updated_at');
+            ]);
+        $this->orderContents($query, $filters['sort'] ?? 'manual', $filters['locale']);
         return $this->paginated($query->paginate($filters['per_page'] ?? 15), fn (Content $content) => $this->contentData($content, true));
     }
 
@@ -107,21 +112,73 @@ final class PublicContentController extends Controller
     {
         $filters = $request->validate([
             'locale' => ['required', 'string', 'max:12'],
+            'type' => ['sometimes', Rule::in(['audio', 'video'])],
+            'category' => ['sometimes', 'string', 'max:160'],
+            'sort' => ['sometimes', Rule::in(['manual', 'latest', 'oldest', 'title'])],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
         $locale = $filters['locale'];
         $translation = $this->publishedTranslation('application', $slug, $locale);
         $application = Application::query()->where('content_id', $translation->content_id)->firstOrFail();
-        $query = $application->linkedContent()->whereIn('contents.type', ['audio', 'video'])
+        $query = $application->linkedContent()
+            ->whereIn('contents.type', isset($filters['type']) ? [$filters['type']] : ['audio', 'video'])
+            ->when($filters['category'] ?? null, fn ($q, $categorySlug) => $this->inCategory($q, $categorySlug, $locale))
             ->whereHas('translations', fn ($q) => $q->where('locale', $locale)->where('status', 'published'))
             ->with([
                 'translations' => fn ($q) => $q->where('locale', $locale)->where('status', 'published'),
                 'media',
                 'categories' => fn ($q) => $q->where('is_active', true),
                 'categories.translations' => fn ($q) => $q->where('locale', $locale),
-            ])->orderBy('sort_order')->orderByDesc('contents.updated_at');
+            ]);
+        $this->orderContents($query, $filters['sort'] ?? 'manual', $locale);
         $items = $query->paginate($filters['per_page'] ?? 15);
         return $this->paginated($items, fn (Content $content) => $this->contentData($content, true));
+    }
+
+    /** Called by the public site when an application page is opened; counts one view. */
+    public function recordView(string $slug, Request $request): JsonResponse
+    {
+        $locale = $this->locale($request);
+        $translation = $this->publishedTranslation('application', $slug, $locale);
+
+        // Query builder on purpose: a view must not touch updated_at.
+        DB::table('applications')->where('content_id', $translation->content_id)->increment('view_count');
+
+        return response()->json(['data' => [
+            'view_count' => (int) DB::table('applications')->where('content_id', $translation->content_id)->value('view_count'),
+        ]]);
+    }
+
+    /** A column of the published translation in the locale, usable as an ORDER BY subquery. */
+    private function translationColumn(string $column, string $locale, string $contentIdColumn)
+    {
+        return ContentTranslation::query()->select($column)
+            ->whereColumn('content_translations.content_id', $contentIdColumn)
+            ->where('locale', $locale)->where('status', 'published')->limit(1);
+    }
+
+    private function orderApplications($query, string $sort, string $locale): void
+    {
+        $column = fn (string $name) => $this->translationColumn($name, $locale, 'applications.content_id');
+
+        match ($sort) {
+            'oldest' => $query->orderBy($column('published_at'))->orderBy('applications.id'),
+            'popular' => $query->orderByDesc('applications.view_count')->orderByDesc('applications.id'),
+            'title' => $query->orderBy($column('title'))->orderBy('applications.id'),
+            default => $query->orderByDesc($column('published_at'))->orderByDesc('applications.id'),
+        };
+    }
+
+    private function orderContents($query, string $sort, string $locale): void
+    {
+        $column = fn (string $name) => $this->translationColumn($name, $locale, 'contents.id');
+
+        match ($sort) {
+            'latest' => $query->orderByDesc($column('published_at'))->orderByDesc('contents.id'),
+            'oldest' => $query->orderBy($column('published_at'))->orderBy('contents.id'),
+            'title' => $query->orderBy($column('title'))->orderBy('contents.id'),
+            default => $query->orderBy('contents.sort_order')->orderByDesc('contents.updated_at')->orderByDesc('contents.id'),
+        };
     }
 
     private function filters(Request $request): array

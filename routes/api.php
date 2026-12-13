@@ -20,6 +20,7 @@ Route::prefix('/v1/public')->middleware('throttle:public-api')->group(function (
     Route::get('pages/{slug}', [PublicContentController::class, 'page']);
     Route::get('applications', [PublicContentController::class, 'applications']);
     Route::get('applications/{slug}/content', [PublicContentController::class, 'applicationContent']);
+    Route::post('applications/{slug}/views', [PublicContentController::class, 'recordView'])->middleware('throttle:application-views');
     Route::get('applications/{slug}', [PublicContentController::class, 'application']);
     Route::get('audio-video', [PublicContentController::class, 'audioVideo']);
     Route::get('audio-video/{slug}', [PublicContentController::class, 'audioVideoItem']);

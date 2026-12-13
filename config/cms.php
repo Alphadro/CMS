@@ -9,5 +9,7 @@ return [
     'rate_limits' => [
         'public_api' => (int) env('PUBLIC_API_RATE_LIMIT', 600),
         'admin_api' => (int) env('ADMIN_API_RATE_LIMIT', 300),
+        // View counter: per client IP and application.
+        'application_views' => (int) env('APPLICATION_VIEWS_RATE_LIMIT', 30),
     ],
 ];

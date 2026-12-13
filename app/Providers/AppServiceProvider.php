@@ -25,6 +25,10 @@ class AppServiceProvider extends ServiceProvider
             (int) config('cms.rate_limits.public_api'),
         )->by($request->ip()));
 
+        RateLimiter::for('application-views', fn (Request $request): Limit => Limit::perMinute(
+            (int) config('cms.rate_limits.application_views'),
+        )->by($request->ip().'|'.$request->route('slug')));
+
         RateLimiter::for('admin-api', fn (Request $request): Limit => Limit::perMinute(
             (int) config('cms.rate_limits.admin_api'),
         )->by((string) ($request->user()?->getKey() ?? $request->ip())));
