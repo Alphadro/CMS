@@ -38,12 +38,15 @@ final class ApplicationController extends Controller
             ->with(self::RELATIONS)
             ->latest();
 
-        if (isset($filters['locale'])) {
-            $query->whereHas('content.translations', fn ($translations) => $translations->where('locale', $filters['locale']));
-        }
-
-        if (isset($filters['status'])) {
-            $query->whereHas('content.translations', fn ($translations) => $translations->where('status', $filters['status']));
+        if (isset($filters['locale']) || isset($filters['status'])) {
+            $query->whereHas('content.translations', function ($translations) use ($filters): void {
+                if (isset($filters['locale'])) {
+                    $translations->where('locale', $filters['locale']);
+                }
+                if (isset($filters['status'])) {
+                    $translations->where('status', $filters['status']);
+                }
+            });
         }
 
         $applications = $query->paginate($filters['per_page'] ?? 15);
