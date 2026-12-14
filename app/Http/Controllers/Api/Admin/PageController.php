@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\\Http\\Controllers\\Api\\Admin;
+namespace App\Http\Controllers\Api\Admin;
 
-use App\\Application\\Content\\ContentPublicationService;
-use Illuminate\\Routing\\Controller;
-use App\\Models\\Content;
-use App\\Models\\ContentTranslation;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\Rule;
+use App\Application\Content\ContentPublicationService;
+use Illuminate\Routing\Controller;
+use App\Models\Content;
+use App\Models\ContentTranslation;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 final class PageController extends Controller
 {
@@ -180,7 +180,7 @@ final class PageController extends Controller
             ->delete();
 
         if ($mediaId !== null) {
-            $media = \\App\\Models\\Media::query()->lockForUpdate()->findOrFail($mediaId);
+            $media = \App\Models\Media::query()->lockForUpdate()->findOrFail($mediaId);
             abort_unless(str_starts_with((string) $media->mime_type, 'image/'), 422, 'Featured media must be an image.');
             $page->media()->attach($media->getKey(), ['role' => 'featured_image', 'position' => 0]);
         }
@@ -207,7 +207,7 @@ final class PageController extends Controller
             ])->values(),
             'featured_image' => $featuredImage ? [
                 'id' => $featuredImage->getKey(),
-                'url' => \\Illuminate\\Support\\Facades\\Storage::disk($featuredImage->disk)->url($featuredImage->path),
+                'url' => \Illuminate\Support\Facades\Storage::disk($featuredImage->disk)->url($featuredImage->path),
                 'original_name' => $featuredImage->original_name,
                 'mime_type' => $featuredImage->mime_type,
             ] : null,
