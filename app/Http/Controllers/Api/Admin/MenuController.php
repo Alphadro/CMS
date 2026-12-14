@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Admin;
+
+use App\Models\Menu;
+use App\Models\MenuItem;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+final class MenuController extends Controller
+{
+    public function index(): JsonResponse
+    {
+        $menus = Menu::query()->with('items')->orderBy('name')->orderBy('locale')->get();
+
+        return response()->json(['data' => $menus->map(fn (Menu $menu) => $this->menuData($menu))->values()]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $data = $this->validateMenu($request);
+        $menu = DB::transaction(function () use ($data): Menu {
+            $menu = Menu::query()->create(['name' => $data['name'], 'locale' => $data['locale']]);
+            if (array_key_exists('items', $data)) {
+                $this->replaceItems($menu, $data['items']);
+            }
+
+            return $menu->fresh()->load('items');
+        });
+
+        return response()->json(['data' => $this->menuData($menu)], 201);
+    }
+
+    public function show(int $id): JsonResponse
+    {
+        $menu = Menu::query()->with('items')->findOrFail($id);
+
+        return response()->json(['data' => $this->menuData($menu)]);
+    }
+
+    public function update(Request $request, int $id): JsonResponse
+    {
+        $menu = Menu::query()->with('items')->findOrFail($id);
+        $data = $this->validateMenu($request, $menu);
+        $menu = DB::transaction(function () use ($menu, $data): Menu {
+            $menu->fill(collect($data)->only(['name', 'locale'])->all())->save();
+            if (array_key_exists('items', $data)) {
+                $this->replaceItems($menu, $data['items']);
+            }
+
+            return $menu->fresh()->load('items');
+        });
+
+        return response()->json(['data' => $this->menuData($menu)]);
+    }
+
+    public function destroy(int $id): JsonResponse
+    {
+        Menu::query()->findOrFail($id)->delete();
+
+        return response()->json([], 204);
+    }
+
+    private function validateMenu(Request $request, ?Menu $menu = null): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:160'],
+            'locale' => [
+                'required', 'string', 'max:12',
+                Rule::unique('menus')->where(fn ($query) => $query->where('name', $request->input('name')))
+                    ->ignore($menu?->getKey()),
+            ],
+            'items' => ['sometimes', 'array', 'max:200'],
+            'items.*.label' => ['required', 'string', 'max:160'],
+            'items.*.url' => ['nullable', 'string', 'max:2048'],
+            'items.*.content_translation_id' => ['nullable', 'integer', 'exists:content_translations,id'],
+            'items.*.position' => ['sometimes', 'integer', 'min:0'],
+            'items.*.parent_index' => ['nullable', 'integer', 'min:0'],
+        ]);
+    }
+
+    private function replaceItems(Menu $menu, array $items): void
+    {
+        $menu->items()->delete();
+        $created = [];
+
+        foreach (array_values($items) as $index => $item) {
+            $parentIndex = $item['parent_index'] ?? null;
+            if ($parentIndex !== null && (! array_key_exists($parentIndex, $created) || $parentIndex >= $index)) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.parent_index" => ['A parent must refer to an earlier item in the same menu.'],
+                ]);
+            }
+
+            $created[$index] = $menu->items()->create([
+                'parent_id' => $parentIndex === null ? null : $created[$parentIndex]->getKey(),
+                'label' => $item['label'],
+                'url' => $item['url'] ?? null,
+                'content_translation_id' => $item['content_translation_id'] ?? null,
+                'position' => $item['position'] ?? $index,
+            ]);
+        }
+    }
+
+    private function menuData(Menu $menu): array
+    {
+        return [
+            'id' => $menu->getKey(),
+            'name' => $menu->name,
+            'locale' => $menu->locale,
+            'items' => $menu->items->map(fn (MenuItem $item) => [
+                'id' => $item->getKey(),
+                'parent_id' => $item->parent_id,
+                'label' => $item->label,
+                'url' => $item->url,
+                'content_translation_id' => $item->content_translation_id,
+                'position' => $item->position,
+            ])->values(),
+            'created_at' => $menu->created_at?->toISOString(),
+            'updated_at' => $menu->updated_at?->toISOString(),
+        ];
+    }
+}
