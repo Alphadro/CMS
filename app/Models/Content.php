@@ -19,6 +19,11 @@ class Content extends Model
         return ['sort_order' => 'integer'];
     }
 
+    public function author(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'author_id');
+    }
+
     public function translations(): HasMany
     {
         return $this->hasMany(ContentTranslation::class);
