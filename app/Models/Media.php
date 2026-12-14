@@ -17,6 +17,11 @@ class Media extends Model
         return ['size' => 'integer'];
     }
 
+    public function uploader(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'uploaded_by');
+    }
+
     public function contents(): BelongsToMany
     {
         return $this->belongsToMany(Content::class, 'content_media')
