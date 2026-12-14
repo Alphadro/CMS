@@ -61,7 +61,7 @@ final class MenuAndSettingsApiTest extends TestCase
                 'public.site_name' => 'یافاطمه',
                 'private.integration_token' => 'do-not-expose',
             ],
-        ])->assertOk()->assertJsonPath('data.public.site_name', 'یافاطمه');
+        ])->assertOk()->assertJsonFragment(['public.site_name' => 'یافاطمه']);
 
         $this->getJson('/api/v1/public/settings')
             ->assertOk()
