@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Enums\UserRole;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+final class MenuAndSettingsApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\CmsRoleSeeder::class);
+    }
+
+    public function test_menu_can_be_created_updated_and_read_by_the_public_site(): void
+    {
+        $user = $this->editor();
+        $created = $this->actingAs($user)->postJson('/api/v1/admin/menus', [
+            'name' => 'main',
+            'locale' => 'fa',
+            'items' => [
+                ['label' => 'خانه', 'url' => '/', 'position' => 0],
+                ['label' => 'درباره ما', 'url' => '/about', 'parent_index' => 0, 'position' => 1],
+            ],
+        ])->assertCreated()->assertJsonPath('data.items.1.parent_id', fn ($id) => $id !== null);
+
+        $id = $created->json('data.id');
+        $this->putJson('/api/v1/admin/menus/'.$id, [
+            'name' => 'main',
+            'locale' => 'fa',
+            'items' => [['label' => 'صفحه اصلی', 'url' => '/', 'position' => 0]],
+        ])->assertOk()->assertJsonPath('data.items.0.label', 'صفحه اصلی');
+
+        $this->getJson('/api/v1/public/menus/main/fa')
+            ->assertOk()->assertJsonPath('data.items.0.label', 'صفحه اصلی');
+    }
+
+    public function test_menu_rejects_a_parent_reference_that_is_not_an_earlier_item(): void
+    {
+        $this->actingAs($this->editor())->postJson('/api/v1/admin/menus', [
+            'name' => 'footer',
+            'locale' => 'fa',
+            'items' => [['label' => 'لینک', 'parent_index' => 1]],
+        ])->assertUnprocessable();
+    }
+
+    public function test_settings_are_admin_managed_and_only_public_prefixed_values_are_exposed(): void
+    {
+        $this->actingAs($this->editor())->putJson('/api/v1/admin/settings', [
+            'settings' => [
+                'public.site_name' => 'یافاطمه',
+                'private.integration_token' => 'do-not-expose',
+            ],
+        ])->assertOk()->assertJsonPath('data.public.site_name', 'یافاطمه');
+
+        $this->getJson('/api/v1/public/settings')
+            ->assertOk()
+            ->assertJsonPath('data.site_name', 'یافاطمه')
+            ->assertJsonMissing(['integration_token' => 'do-not-expose']);
+    }
+
+    private function editor(): User
+    {
+        $user = User::query()->create([
+            'name' => 'CMS Author',
+            'email' => Str::uuid().'@example.org',
+            'password' => 'ValidPassword123',
+            'role' => UserRole::Author,
+            'is_active' => true,
+        ]);
+        $role = Role::query()->where('normalized_name', mb_strtoupper(UserRole::Author->value))->firstOrFail();
+        $user->roles()->attach($role);
+
+        return $user;
+    }
+}
