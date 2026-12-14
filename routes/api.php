@@ -5,7 +5,10 @@ use App\Http\Controllers\Api\Admin\AudioVideoContentController;
 use App\Http\Controllers\Api\Admin\CategoryController;
 use App\Http\Controllers\Api\Admin\PageController;
 use App\Http\Controllers\Api\Admin\MediaController;
+use App\Http\Controllers\Api\Admin\MenuController;
+use App\Http\Controllers\Api\Admin\SettingController;
 use App\Http\Controllers\Api\Public\PublicContentController;
+use App\Http\Controllers\Api\Public\PublicSiteDataController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +18,8 @@ Route::get('/v1/health', fn () => response()->json([
 ]));
 
 Route::prefix('/v1/public')->middleware('throttle:public-api')->group(function (): void {
+    Route::get('menus/{name}/{locale}', [PublicSiteDataController::class, 'menu']);
+    Route::get('settings', [PublicSiteDataController::class, 'settings']);
     Route::get('categories', [PublicContentController::class, 'categories']);
     Route::get('pages', [PublicContentController::class, 'pages']);
     Route::get('pages/{slug}', [PublicContentController::class, 'page']);
@@ -43,4 +48,7 @@ Route::prefix('/v1/admin')->middleware(['auth:sanctum', 'active', 'can:ContentEd
     Route::apiResource('pages', PageController::class);
     Route::apiResource('applications', ApplicationController::class);
     Route::apiResource('media', MediaController::class)->only(['index', 'store', 'show', 'destroy']);
+    Route::apiResource('menus', MenuController::class);
+    Route::get('settings', [SettingController::class, 'index']);
+    Route::put('settings', [SettingController::class, 'update']);
 });
