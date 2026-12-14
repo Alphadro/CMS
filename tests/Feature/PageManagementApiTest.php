@@ -72,7 +72,7 @@ final class PageManagementApiTest extends TestCase
             'locale' => 'fa', 'title' => 'صفحه فارسی پیش‌نویس', 'slug' => 'fa-draft-page',
         ])->assertCreated();
 
-        \\App\\Models\\Content::query()->findOrFail($page->json('data.id'))->translations()->create([
+        \App\Models\Content::query()->findOrFail($page->json('data.id'))->translations()->create([
             'locale' => 'en', 'title' => 'Published English', 'slug' => 'en-published-page',
             'status' => 'published', 'published_at' => now(),
         ]);
