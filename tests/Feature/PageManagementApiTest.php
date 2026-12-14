@@ -64,6 +64,29 @@ final class PageManagementApiTest extends TestCase
         $this->assertDatabaseMissing('contents', ['id' => $pageId]);
     }
 
+    public function test_page_list_applies_locale_and_status_to_the_same_translation(): void
+    {
+        $author = $this->userWithRole(UserRole::Author);
+
+        $page = $this->actingAs($author)->postJson('/api/v1/admin/pages', [
+            'locale' => 'fa', 'title' => 'صفحه فارسی پیش‌نویس', 'slug' => 'fa-draft-page',
+        ])->assertCreated();
+
+        \\App\\Models\\Content::query()->findOrFail($page->json('data.id'))->translations()->create([
+            'locale' => 'en', 'title' => 'Published English', 'slug' => 'en-published-page',
+            'status' => 'published', 'published_at' => now(),
+        ]);
+
+        $publishedFa = $this->actingAs($author)->postJson('/api/v1/admin/pages', [
+            'locale' => 'fa', 'title' => 'صفحه فارسی منتشرشده', 'slug' => 'fa-published-page', 'status' => 'published',
+        ])->assertCreated();
+
+        $this->actingAs($author)->getJson('/api/v1/admin/pages?locale=fa&status=published')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $publishedFa->json('data.id'));
+    }
+
     public function test_page_can_be_published_and_unpublished_with_revision_history(): void
     {
         $author = $this->userWithRole(UserRole::Author);
