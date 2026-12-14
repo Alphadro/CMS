@@ -64,5 +64,8 @@ final class ContentRelationshipTest extends TestCase
         $this->assertTrue($media->uploader->is($editor));
         $this->assertTrue($content->translations->contains('id', $translation->getKey()));
         $this->assertTrue($translation->revisions->contains('id', $revision->getKey()));
+        $this->assertTrue($author->authoredContents->contains('id', $content->getKey()));
+        $this->assertTrue($editor->editedContentRevisions->contains('id', $revision->getKey()));
+        $this->assertTrue($editor->uploadedMedia->contains('id', $media->getKey()));
     }
 }
