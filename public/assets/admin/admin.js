@@ -206,7 +206,7 @@ function render() {
     $('table-body').innerHTML = filtered.length
         ? filtered.map(item => '<tr>' + columns.map(column =>
             '<td>' + escapeHtml(valueFor(item, column)) + '</td>').join('')
-            + '<td><button class="secondary edit" data-id="' + item.id + '">ویرایش</button> '
+            + '<td>' + (moduleName === 'media' ? '' : '<button class="secondary edit" data-id="' + item.id + '">ویرایش</button> ')
             + '<button class="danger delete" data-id="' + item.id + '">حذف</button></td></tr>').join('')
         : '<tr><td colspan="' + (columns.length + 1) + '">موردی یافت نشد.</td></tr>';
     const pagination = $('pagination');
