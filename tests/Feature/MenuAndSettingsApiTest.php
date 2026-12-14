@@ -31,7 +31,8 @@ final class MenuAndSettingsApiTest extends TestCase
                 ['label' => 'خانه', 'url' => '/', 'position' => 0],
                 ['label' => 'درباره ما', 'url' => '/about', 'parent_index' => 0, 'position' => 1],
             ],
-        ])->assertCreated()->assertJsonPath('data.items.1.parent_id', fn ($id) => $id !== null);
+        ])->assertCreated();
+        $this->assertNotNull($created->json('data.items.1.parent_id'));
 
         $id = $created->json('data.id');
         $this->putJson('/api/v1/admin/menus/'.$id, [
