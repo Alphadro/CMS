@@ -68,6 +68,29 @@ final class ApplicationManagementApiTest extends TestCase
         $this->assertDatabaseMissing('applications', ['id' => $id]);
     }
 
+    public function test_application_list_applies_locale_and_status_to_the_same_translation(): void
+    {
+        $author = $this->userWithRole(UserRole::Author);
+
+        $draft = $this->actingAs($author)->postJson('/api/v1/admin/applications', [
+            'locale' => 'fa', 'title' => 'پیش‌نویس فارسی', 'slug' => 'fa-draft-app',
+        ])->assertCreated();
+
+        \\App\\Models\\Content::query()->findOrFail($draft->json('data.content_id'))->translations()->create([
+            'locale' => 'en', 'title' => 'Published English', 'slug' => 'en-published-app',
+            'status' => 'published', 'published_at' => now(),
+        ]);
+
+        $published = $this->actingAs($author)->postJson('/api/v1/admin/applications', [
+            'locale' => 'fa', 'title' => 'اپلیکیشن منتشرشده', 'slug' => 'fa-published-app', 'status' => 'published',
+        ])->assertCreated();
+
+        $this->actingAs($author)->getJson('/api/v1/admin/applications?locale=fa&status=published')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $published->json('data.id'));
+    }
+
     public function test_application_endpoints_require_authentication_and_active_content_editor(): void
     {
         $this->getJson('/api/v1/admin/applications')->assertUnauthorized();
