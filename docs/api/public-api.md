@@ -15,6 +15,8 @@ Lists return `{"data": [...], "meta": {"current_page", "last_page", "per_page", 
 | `GET /audio-video` | `locale`, `type`, `category=<slug>`, `sort` | The multimedia archive. |
 | `GET /audio-video/{slug}` | `locale` | One audio or video item. |
 | `GET /categories` | `locale`, `scope` = `content` / `application` / `audio` / `video` | Not paginated. |
+| `GET /menus/{name}/{locale}` | Menu name and locale in the path | Returns the ordered menu items, including `parent_id` for nesting. |
+| `GET /settings` | — | Returns only settings whose keys start with `public.`; the prefix is removed in the response. Private settings are never exposed. |
 
 ## Application fields
 
@@ -50,3 +52,22 @@ python3 -m http.server 3000
 ```
 
 Open `http://localhost:3000/frontend-smoke-test.html`. The page calls every public endpoint from the origin `http://localhost:3000` and shows the status, time and a sample of each response. A row that says **blocked** means the browser stopped the request: check `CORS_ALLOWED_ORIGINS` in `.env` (it must contain `http://localhost:3000`) and that the CMS server is running.
+
+
+## Menus and public settings
+
+The admin API manages menus at `/api/v1/admin/menus` (CRUD). A menu has a unique `name` per `locale`. Create or replace its ordered `items` with an array of objects containing `label`, optional `url`, optional `content_translation_id`, optional `position`, and optional `parent_index`. A `parent_index` refers to an earlier item in the same submitted array; this keeps the hierarchy acyclic and avoids cross-menu parent references.
+
+The admin settings API uses `GET /api/v1/admin/settings` and `PUT /api/v1/admin/settings`. Send values as an object under `settings`, for example:
+
+```json
+{
+  "settings": {
+    "public.site_name": "یافاطمه",
+    "public.contact_email": "info@example.org",
+    "private.integration_token": "server-only-value"
+  }
+}
+```
+
+Only keys prefixed with `public.` are returned by `GET /api/v1/public/settings`. Store secrets under a non-public prefix. The API does not define a fixed list of setting keys; the frontend and project configuration should agree on the public keys it consumes.
