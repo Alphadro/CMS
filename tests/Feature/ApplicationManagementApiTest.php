@@ -76,7 +76,7 @@ final class ApplicationManagementApiTest extends TestCase
             'locale' => 'fa', 'title' => 'پیش‌نویس فارسی', 'slug' => 'fa-draft-app',
         ])->assertCreated();
 
-        \\App\\Models\\Content::query()->findOrFail($draft->json('data.content_id'))->translations()->create([
+        \App\Models\Content::query()->findOrFail($draft->json('data.content_id'))->translations()->create([
             'locale' => 'en', 'title' => 'Published English', 'slug' => 'en-published-app',
             'status' => 'published', 'published_at' => now(),
         ]);
