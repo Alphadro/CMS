@@ -21,7 +21,7 @@
         <div id="content-list" class="cards" aria-live="polite"><div class="empty-state skeleton">در حال دریافت اطلاعات...</div></div>
         <article id="content-detail" class="public-detail" hidden></article>
     </main>
-    <footer class="footer"><div class="container"><div class="footer-grid"><div><a class="brand" href="/" style="color:#fff"><span class="brand-mark">۞</span><span>یافاطمه</span></a><p>روایتی برای زندگی بهتر؛ همراه شما در مسیر معرفت و فرهنگ.</p></div><div><h3>دسترسی سریع</h3><div class="footer-links"><a href="/">صفحه اصلی</a><a href="/applications">اپلیکیشن‌ها</a><a href="/audio-video">آرشیو رسانه</a></div></div><div><h3>ارتباط با ما</h3><div class="footer-links"><a href="mailto:info@yafateme.com">info@yafateme.com</a></div></div></div><div class="copyright">تمامی حقوق این وب‌سایت متعلق به مجموعه یافاطمه است.</div></div></footer>
+    <footer class="footer"><div class="container"><div class="footer-grid"><div><a class="brand" href="/" style="color:#fff"><span class="brand-mark">۞</span><span>یافاطمه</span></a><p>روایتی برای زندگی بهتر؛ همراه شما در مسیر معرفت و فرهنگ.</p></div><div><h3>دسترسی سریع</h3><div class="footer-links"><a href="/">صفحه اصلی</a><a href="/applications">اپلیکیشن‌ها</a><a href="/audio-video">آرشیو رسانه</a></div></div><div><h3>ارتباط با ما</h3><div class="footer-links" id="footer-contact"><span>اطلاعات تماس ثبت نشده است.</span></div></div></div><div class="copyright">تمامی حقوق این وب‌سایت متعلق به مجموعه یافاطمه است.</div></div></footer>
     <script src="{{ asset('js/public-content.js') }}" defer></script>
 </body>
 </html>
