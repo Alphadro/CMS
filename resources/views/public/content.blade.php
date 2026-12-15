@@ -12,9 +12,9 @@
     <div class="topline"><div class="container"><span>با یافاطمه همراه باشید</span><span>فرهنگ، معرفت و زندگی</span></div></div>
     <header class="header"><div class="container nav">
         <a class="brand" href="/"><span class="brand-mark">۞</span><span id="site-name">یافاطمه</span></a>
-        <nav class="nav-links" aria-label="منوی اصلی"><a href="/">خانه</a><a href="/#about">معرفی</a><a href="/#activities">فعالیت‌ها</a><a href="/#media">رسانه</a><a href="/#apps">اپلیکیشن‌ها</a><a href="/#contact">ارتباط با ما</a></nav>
+        <nav class="nav-links" id="desktop-menu" aria-label="منوی اصلی"><a href="/">خانه</a><a href="/#about">معرفی</a><a href="/#activities">فعالیت‌ها</a><a href="/#media">رسانه</a><a href="/#apps">اپلیکیشن‌ها</a><a href="/#contact">ارتباط با ما</a></nav>
         <div class="nav-actions"><a class="login" href="/login">ورود / ثبت‌نام</a><button class="menu-toggle" id="menu-toggle" aria-label="باز کردن منو" aria-expanded="false">☰</button></div>
-    </div><nav class="mobile-panel" id="mobile-menu"><a href="/">خانه</a><a href="/#about">معرفی</a><a href="/#activities">فعالیت‌ها</a><a href="/#media">رسانه</a><a href="/#apps">اپلیکیشن‌ها</a></nav></header>
+    </div><nav class="mobile-panel" id="mobile-menu" aria-label="منوی موبایل"><a href="/">خانه</a><a href="/#about">معرفی</a><a href="/#activities">فعالیت‌ها</a><a href="/#media">رسانه</a><a href="/#apps">اپلیکیشن‌ها</a></nav></header>
     <main class="container public-content-wrap">
         <div class="breadcrumbs"><a href="/">خانه</a><span> / </span><span id="content-breadcrumb">محتوا</span></div>
         <header class="public-content-heading"><span class="eyebrow" id="content-kicker">یافاطمه</span><h1 id="content-title">در حال بارگذاری...</h1><p id="content-description"></p></header>
