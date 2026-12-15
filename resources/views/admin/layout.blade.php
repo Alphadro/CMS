@@ -2,9 +2,9 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}">
-<meta name="theme-color" content="#19172f"><title>@yield('title','مدیریت') | AFPedia CMS</title>
+<meta name="theme-color" content="#19172f"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet"><title>@yield('title','مدیریت') | AFPedia CMS</title>
 <style>
-:root{font-family:Tahoma,"Segoe UI",sans-serif;color:#24213f;background:#f7f8fc;font-size:14px;--purple:#6240d4;--muted:#8587a3;--line:#e9e9f4;--shadow:0 8px 28px rgba(40,35,90,.055)}
+:root{font-family:"Vazirmatn",Tahoma,sans-serif;color:#24213f;background:#f7f8fc;font-size:14px;--purple:#6240d4;--muted:#8587a3;--line:#e9e9f4;--shadow:0 8px 28px rgba(40,35,90,.055)}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#f0efff 0,transparent 30%),#f7f8fc}a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}
 .shell{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 258px;direction:ltr}.sidebar{grid-column:2;background:linear-gradient(165deg,#19172f,#242044 70%,#17152e);color:#e9e7ff;padding:25px 16px 18px;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh;overflow:auto;direction:rtl}
 .brand{display:flex;align-items:center;gap:12px;padding:4px 10px 30px}.brand-mark{width:43px;height:43px;border-radius:14px;background:linear-gradient(145deg,#8e73ff,#5133bf);display:grid;place-items:center;color:white;font-size:24px;box-shadow:0 8px 20px #100d2b}.brand-name{font-size:20px;font-weight:800}.brand small{display:block;color:#a9a5cb;font-size:11px;font-weight:400;margin-top:2px}
