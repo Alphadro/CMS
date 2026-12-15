@@ -1,55 +1,41 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'مدیریت') | AFPedia</title>
-    <style>
-        :root{font-family:Tahoma,Arial,sans-serif;color:#182230;background:#f4f6fa;font-size:14px}
-        *{box-sizing:border-box}body{margin:0}a{color:inherit;text-decoration:none}
-        .shell{min-height:100vh;display:grid;grid-template-columns:250px 1fr}
-        aside{background:#17243a;color:#eaf0f8;padding:24px 16px}
-        .brand{font-size:20px;font-weight:700;padding:8px 12px 28px}.nav{display:grid;gap:6px}
-        .nav a{padding:12px;border-radius:8px;color:#d2dbea}.nav a:hover,.nav a.active{background:#2b3d59;color:#fff}
-        .main{min-width:0}.topbar{height:68px;background:#fff;border-bottom:1px solid #e4e8ef;display:flex;align-items:center;justify-content:space-between;padding:0 28px}
-        .content{padding:28px;max-width:1400px;margin:auto}.muted{color:#68758a}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
-        .card{background:#fff;border:1px solid #e4e8ef;border-radius:12px;padding:20px}.stat{font-size:28px;font-weight:700;margin-top:12px}
-        .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0}
-        button,.button{border:0;border-radius:8px;padding:10px 16px;background:#2457a6;color:#fff;cursor:pointer;font:inherit}
-        button.secondary{background:#e9eef6;color:#23344d}button.danger{background:#b42318}
-        input,select,textarea{font:inherit;padding:10px;border:1px solid #cfd7e3;border-radius:7px;background:#fff;width:100%}
-        label{display:grid;gap:7px;color:#344054}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-        .form-grid .wide{grid-column:1/-1}table{width:100%;border-collapse:collapse;background:#fff}
-        th,td{text-align:right;padding:13px;border-bottom:1px solid #edf0f4}th{background:#f8fafc;color:#475467}
-        .table-wrap{overflow:auto;border:1px solid #e4e8ef;border-radius:10px;background:#fff}
-        .notice{padding:12px 14px;border-radius:8px;margin:12px 0;display:none}.notice.success{display:block;background:#ecfdf3;color:#027a48}.notice.error{display:block;background:#fef3f2;color:#b42318}
-        .status{padding:4px 8px;border-radius:20px;background:#eef2f7;font-size:12px}
-        @media(max-width:760px){.shell{grid-template-columns:1fr}aside{padding:12px}.brand{padding:8px 10px}.nav{display:flex;overflow:auto}.nav a{white-space:nowrap}.content{padding:16px}.form-grid{grid-template-columns:1fr}.topbar{padding:0 16px}}
-    </style>
-    @stack('head')
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}">
+<meta name="theme-color" content="#19172f"><title>@yield('title','مدیریت') | AFPedia CMS</title>
+<style>
+:root{font-family:Tahoma,"Segoe UI",sans-serif;color:#24213f;background:#f7f8fc;font-size:14px;--purple:#6240d4;--muted:#8587a3;--line:#e9e9f4;--shadow:0 8px 28px rgba(40,35,90,.055)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#f0efff 0,transparent 30%),#f7f8fc}a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}
+.shell{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 258px;direction:ltr}.sidebar{grid-column:2;background:linear-gradient(165deg,#19172f,#242044 70%,#17152e);color:#e9e7ff;padding:25px 16px 18px;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh;overflow:auto;direction:rtl}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 10px 30px}.brand-mark{width:43px;height:43px;border-radius:14px;background:linear-gradient(145deg,#8e73ff,#5133bf);display:grid;place-items:center;color:white;font-size:24px;box-shadow:0 8px 20px #100d2b}.brand-name{font-size:20px;font-weight:800}.brand small{display:block;color:#a9a5cb;font-size:11px;font-weight:400;margin-top:2px}
+.nav-caption{color:#777494;font-size:10px;font-weight:700;padding:12px 14px 8px}.nav{display:grid;gap:5px}.nav a{min-height:45px;padding:11px 13px;border-radius:12px;color:#c9c7df;display:flex;align-items:center;gap:12px;transition:.18s;font-size:13px}.nav a .nav-icon{width:22px;text-align:center;font-size:17px;color:#9692b9}.nav a:hover{background:#ffffff12;color:#fff}.nav a.active{background:linear-gradient(100deg,#5a36c9,#7049e4);color:white;box-shadow:0 7px 18px #120d38}.nav a.active .nav-icon{color:white}.sidebar-spacer{flex:1;min-height:25px}.sidebar-footer{border:1px solid #ffffff16;border-radius:14px;padding:13px;color:#a9a6c7;font-size:10px;text-align:center;line-height:1.9}
+.main{grid-column:1;grid-row:1;min-width:0;direction:rtl}.topbar{height:76px;padding:0 clamp(18px,3vw,38px);display:flex;align-items:center;justify-content:space-between;gap:18px;background:#ffffffdf;border-bottom:1px solid #e9e9f2;backdrop-filter:blur(16px);position:sticky;top:0;z-index:10}.topbar-title{font-weight:800;color:#282644;font-size:15px}.topbar-actions{display:flex;align-items:center;gap:18px}.top-search{width:min(340px,34vw)}.top-search input{width:100%;border:1px solid #e3e3f0;border-radius:13px;background:#f8f8fd;padding:11px 15px;font-size:12px}.user-chip{display:flex;align-items:center;gap:10px;white-space:nowrap}.avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(145deg,#e9e5ff,#c8bcff);color:#5334bd;display:grid;place-items:center;font-weight:800}.user-meta{font-size:12px;font-weight:700}.user-meta small{display:block;color:var(--muted);font-size:10px;font-weight:400;margin-top:3px}.logout-form{margin:0}.logout-button{border:1px solid #e6e4f2;background:#fff;color:#5c5681;border-radius:10px;padding:9px 12px;cursor:pointer;font-size:11px}.logout-button:hover{background:#f5f2ff;border-color:#cfc5fa}
+.content{padding:28px clamp(18px,3vw,38px) 42px;max-width:1600px;margin:auto}.muted{color:var(--muted)}.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:23px}.page-heading h1{font-size:23px;margin:0 0 7px;color:#24213f}.page-heading p{font-size:12px;color:var(--muted);margin:0}.eyebrow{font-size:10px;color:#7961d4;font-weight:700;margin-bottom:7px}
+.card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:20px;box-shadow:var(--shadow)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:16px}.stat-card{position:relative;overflow:hidden;min-height:132px;padding:19px 20px}.stat-card:after{content:"";position:absolute;width:110px;height:110px;border-radius:50%;left:-30px;bottom:-56px;background:var(--tint);opacity:.55}.stat-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.stat-label{font-size:12px;color:#666987;font-weight:700}.stat-icon{width:39px;height:39px;border-radius:13px;background:var(--tint);color:var(--accent);display:grid;place-items:center;font-size:19px}.stat-number{font-size:29px;font-weight:800;color:#24213f;margin-top:12px;line-height:1.2}.stat-note{font-size:10px;color:#9293aa;margin-top:7px}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 14px}.section-title h2{font-size:15px;margin:0;color:#292644}.section-title span{font-size:11px;color:var(--muted)}.quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.quick-card{display:flex;align-items:center;gap:13px;min-height:84px;transition:.2s}.quick-card:hover{transform:translateY(-3px);border-color:#d5cdf8;box-shadow:0 12px 26px #45339a12}.quick-icon{width:43px;height:43px;border-radius:14px;display:grid;place-items:center;font-size:19px;flex:none}.quick-card strong{display:block;font-size:12px;margin-bottom:5px}.quick-card small{color:var(--muted);font-size:10px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0}button,.button{border:0;border-radius:10px;padding:10px 16px;background:linear-gradient(110deg,#6240d4,#7959ed);color:#fff;cursor:pointer;font:inherit;font-size:12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:.18s}button:hover{filter:brightness(1.05);transform:translateY(-1px)}button.secondary{background:#f0eff9;color:#514b78}button.danger{background:#b42318}
+input,select,textarea{font:inherit;padding:10px 12px;border:1px solid #dedfeb;border-radius:9px;background:#fff;width:100%}input:focus,select:focus,textarea:focus{outline:2px solid #7656e51a;border-color:#a999ed}label{display:grid;gap:7px;color:#454563}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.form-grid .wide{grid-column:1/-1}table{width:100%;border-collapse:collapse;background:#fff}th,td{text-align:right;padding:13px;border-bottom:1px solid #edf0f5}th{background:#fafaff;color:#686987;font-size:11px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:13px;background:#fff}.notice{padding:12px 14px;border-radius:9px;margin:12px 0;display:none}.notice.success{display:block;background:#ecfdf3;color:#027a48}.notice.error{display:block;background:#fef3f2;color:#b42318}.status{padding:4px 8px;border-radius:20px;background:#eef2f7;font-size:12px}
+@media(max-width:1050px){.shell{grid-template-columns:minmax(0,1fr) 225px}.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.shell{display:flex;flex-direction:column}.sidebar{position:relative;top:auto;height:auto;min-height:0;padding:12px 14px}.brand{padding:4px 8px 12px}.brand-mark{width:36px;height:36px}.brand-name{font-size:17px}.nav-caption,.sidebar-footer,.sidebar-spacer{display:none}.nav{display:flex;overflow-x:auto;padding-bottom:3px}.nav a{white-space:nowrap;min-height:39px;padding:8px 11px;font-size:11px}.topbar{height:64px;padding:0 16px}.top-search{display:none}.content{padding:22px 16px 32px}.page-heading h1{font-size:20px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.stat-card{padding:15px;min-height:120px}.stat-number{font-size:25px}.quick-grid{gap:10px}.quick-card{padding:13px;min-height:74px}.quick-icon{width:36px;height:36px}.form-grid{grid-template-columns:1fr}.topbar-actions{gap:10px}.logout-button{padding:8px;font-size:10px}}
+@media(max-width:420px){.user-meta{display:none}.page-heading{align-items:flex-start;flex-direction:column}}
+</style>
+@stack('head')
 </head>
-<body>
-<div class="shell">
-    <aside>
-        <div class="brand">AFPedia CMS</div>
-        <nav class="nav" aria-label="منوی مدیریت">
-            <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">داشبورد</a>
-            <a href="{{ route('admin.module', 'pages') }}" class="{{ request()->route('module') === 'pages' ? 'active' : '' }}">مدیریت صفحات</a>
-            <a href="{{ route('admin.module', 'applications') }}" class="{{ request()->route('module') === 'applications' ? 'active' : '' }}">اپلیکیشن‌ها</a>
-            <a href="{{ route('admin.module', 'media') }}" class="{{ request()->route('module') === 'media' ? 'active' : '' }}">رسانه‌ها</a>
-            <a href="{{ route('admin.module', 'audio-video') }}" class="{{ request()->route('module') === 'audio-video' ? 'active' : '' }}">صوت و تصویر</a>
-            <a href="{{ route('admin.module', 'categories') }}" class="{{ request()->route('module') === 'categories' ? 'active' : '' }}">دسته‌بندی‌ها</a>
-        </nav>
-    </aside>
-    <section class="main">
-        <header class="topbar">
-            <span>@yield('heading', 'پنل مدیریت')</span>
-            <form method="post" action="{{ route('logout') }}">@csrf <button class="secondary" type="submit">خروج از حساب</button></form>
-        </header>
-        <main class="content">@yield('content')</main>
-    </section>
-</div>
-@stack('scripts')
-</body>
-</html>
+<body><div class="shell">
+<aside class="sidebar">
+<a class="brand" href="{{ route('admin.dashboard') }}"><span class="brand-mark">✿</span><span class="brand-name">AFPedia<small>CMS · مدیریت محتوا</small></span></a>
+<div class="nav-caption">مدیریت اصلی</div><nav class="nav" aria-label="منوی مدیریت">
+<a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}"><span class="nav-icon">⌂</span>داشبورد</a>
+<a href="{{ route('admin.module','pages') }}" class="{{ request()->route('module') === 'pages' ? 'active' : '' }}"><span class="nav-icon">▤</span>مدیریت صفحات</a>
+<a href="{{ route('admin.module','applications') }}" class="{{ request()->route('module') === 'applications' ? 'active' : '' }}"><span class="nav-icon">▣</span>اپلیکیشن‌ها</a>
+<a href="{{ route('admin.module','media') }}" class="{{ request()->route('module') === 'media' ? 'active' : '' }}"><span class="nav-icon">▧</span>کتابخانه رسانه</a>
+<a href="{{ route('admin.module','audio-video') }}" class="{{ request()->route('module') === 'audio-video' ? 'active' : '' }}"><span class="nav-icon">♫</span>صوت و تصویر</a>
+<a href="{{ route('admin.module','categories') }}" class="{{ request()->route('module') === 'categories' ? 'active' : '' }}"><span class="nav-icon">▦</span>دسته‌بندی‌ها</a>
+</nav><div class="sidebar-spacer"></div><div class="sidebar-footer">AFPedia CMS<br>نسخه مدیریت محتوا</div>
+</aside>
+<section class="main"><header class="topbar"><div class="topbar-title">@yield('heading','پنل مدیریت')</div><div class="topbar-actions">
+<div class="top-search"><input type="search" placeholder="جست‌وجو در پنل مدیریت..." aria-label="جست‌وجو"></div>
+<div class="user-chip"><span class="avatar">{{ mb_substr(auth()->user()->name ?? 'م',0,1) }}</span><span class="user-meta">{{ auth()->user()->name }}<small>حساب کاربری</small></span></div>
+<form class="logout-form" method="post" action="{{ route('logout') }}">@csrf <button class="logout-button" type="submit">خروج</button></form>
+</div></header><main class="content">@yield('content')</main></section>
+</div>@stack('scripts')</body></html>
