@@ -12,3 +12,20 @@
         .skeleton{animation:pulse 1.4s infinite;background:linear-gradient(90deg,#f1eadf,#faf6ee,#f1eadf);background-size:200% 100%}@keyframes pulse{to{background-position:-200% 0}}.mobile-panel{display:none}
         @media(max-width:900px){.nav-links{gap:15px}.search{display:none}.intro-grid{gap:24px}.feature-grid{grid-template-columns:repeat(2,1fr)}}
         @media(max-width:680px){.topline{display:none}.nav{height:68px}.brand{font-size:21px}.brand-mark{width:36px;height:36px}.menu-toggle{display:block}.nav-links{display:none}.nav-actions .login{display:none}.mobile-panel.open{display:grid;gap:12px;padding:12px 20px 20px;background:#fffdf9;border-top:1px solid var(--line)}.mobile-panel a{padding:7px 0;color:var(--green);font-size:14px}.hero{min-height:380px;background:linear-gradient(90deg,rgba(251,247,239,.16),rgba(251,247,239,.92) 60%),linear-gradient(135deg,#a9c0ad,#eddbbd)}.hero-content{padding:54px 0}.hero p{font-size:14px}.intro-grid{grid-template-columns:1fr}.visual-placeholder{min-height:210px;order:2}.intro-copy h2{font-size:24px}.feature-grid{gap:10px}.feature{padding:18px 10px}.cards{grid-template-columns:1fr}.card-image{height:190px}.section-row h2{font-size:23px}.support-inner{display:block}.support .button{margin-top:18px}.footer-grid{grid-template-columns:1fr;gap:22px}section{padding:48px 0}.container{width:min(100% - 28px,1180px)}}
+
+/* Public content routes */
+.public-content-wrap{padding-top:28px;padding-bottom:76px;min-height:55vh}
+.breadcrumbs{display:flex;gap:8px;color:#7c8982;font-size:13px;margin-bottom:34px}
+.breadcrumbs a{color:#397764;text-decoration:none}
+.public-content-heading{max-width:760px;margin:0 auto 38px;text-align:center}
+.public-content-heading h1{font-size:clamp(27px,4vw,42px);color:#173e32;margin:12px 0}
+.public-content-heading p{color:#75827b;line-height:2}
+.public-detail{max-width:900px;margin:0 auto;background:#fff;border:1px solid #e8eee9;border-radius:22px;padding:clamp(18px,4vw,42px);line-height:2.2;color:#394b42}
+.detail-image{display:block;max-width:100%;max-height:460px;object-fit:contain;margin:0 auto 30px;border-radius:16px}
+.detail-meta{color:#9a7a3c;font-size:13px;margin-bottom:16px}
+.detail-body{overflow-wrap:anywhere}
+.detail-body img{max-width:100%;height:auto}
+.download-list{border-top:1px solid #e8eee9;margin-top:32px;padding-top:24px}
+.download-list h2{font-size:20px;color:#173e32}
+.card-image{width:100%;height:190px;object-fit:cover}
+@media(max-width:700px){.public-content-wrap{padding-top:18px}.public-detail{border-radius:14px}.public-content-heading{margin-bottom:26px}}
