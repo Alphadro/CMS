@@ -3,6 +3,39 @@
     const locale = 'fa';
     const $ = id => document.getElementById(id);
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const safeUrl = value => {
+        try {
+            const url = new URL(value, location.origin);
+            return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+        } catch (_) { return ''; }
+    };
+    // Keep rich-text formatting while removing executable elements, event handlers and unsafe URL schemes.
+    const cleanHtml = html => {
+        const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+        const allowed = new Set(['P','BR','H2','H3','H4','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','A','IMG','HR','TABLE','THEAD','TBODY','TR','TH','TD']);
+        const visit = parent => {
+            [...parent.children].forEach(node => {
+                if (!allowed.has(node.tagName)) {
+                    if (['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','FORM','INPUT','BUTTON','SVG','MATH'].includes(node.tagName)) node.remove();
+                    else { node.replaceWith(...node.childNodes); }
+                    return;
+                }
+                [...node.attributes].forEach(attr => {
+                    const name = attr.name.toLowerCase();
+                    if (name.startsWith('on') || name === 'style' || name === 'srcdoc') node.removeAttribute(attr.name);
+                    else if (['href','src'].includes(name)) {
+                        const url = safeUrl(attr.value);
+                        if (url) node.setAttribute(name, url); else node.removeAttribute(name);
+                    } else if (!['alt','title','colspan','rowspan','target','rel'].includes(name)) node.removeAttribute(attr.name);
+                });
+                if (node.tagName === 'A') { node.setAttribute('rel','noopener noreferrer'); if (node.getAttribute('target') === '_blank') node.setAttribute('target','_blank'); }
+                if (node.tagName === 'IMG') { node.setAttribute('loading','lazy'); node.setAttribute('decoding','async'); }
+                visit(node);
+            });
+        };
+        visit(doc.body);
+        return doc.body.innerHTML;
+    };
     const path = decodeURIComponent(location.pathname).replace(/\/+$/, '') || '/';
     const segments = path.split('/').filter(Boolean);
     const section = segments[0] || '';
@@ -13,12 +46,12 @@
         'audio-video': {title:'آرشیو صوت و تصویر', endpoint:'/audio-video', detail:'/audio-video/', kind:'media'}
     };
     const current = config[section];
-    const formatCard = (item, kind) => {
+    const formatCard = item => {
         const title = esc(item.title || 'بدون عنوان');
         const description = esc(item.excerpt || item.description || '');
-        const typeLabel = kind === 'application' ? 'اپلیکیشن' : kind === 'media' ? (item.type === 'audio' ? 'صوت' : 'ویدئو') : 'مطلب';
+        const typeLabel = current.kind === 'application' ? 'اپلیکیشن' : current.kind === 'media' ? (item.type === 'audio' ? 'صوت' : 'ویدئو') : 'مطلب';
         const url = current.detail + encodeURIComponent(item.slug || '');
-        const image = item.icon?.url || item.media?.url;
+        const image = safeUrl(item.icon?.url || item.media?.url);
         return '<article class="content-card"><a href="'+url+'">'+(image ? '<img class="card-image" src="'+esc(image)+'" alt="" loading="lazy">' : '<div class="card-image" aria-hidden="true">✿</div>')+'<div class="card-body"><div class="card-meta">'+typeLabel+'</div><h2>'+title+'</h2><p>'+description+'</p></div></a></article>';
     };
     async function request(url) {
@@ -27,6 +60,23 @@
         return response.json();
     }
     function fail(message) { $('content-list').innerHTML = '<div class="empty-state">'+esc(message)+'</div>'; }
+    const renderMedia = item => {
+        const url = safeUrl(item.media?.url);
+        if (!url) return '';
+        if (item.type === 'audio' || item.media?.mime_type?.startsWith('audio/')) return '<audio class="detail-player" controls preload="metadata" src="'+esc(url)+'">مرورگر شما از پخش صوت پشتیبانی نمی‌کند.</audio>';
+        if (item.type === 'video' || item.media?.mime_type?.startsWith('video/')) return '<video class="detail-video" controls preload="metadata" src="'+esc(url)+'">مرورگر شما از پخش ویدئو پشتیبانی نمی‌کند.</video>';
+        return '<img class="detail-image" src="'+esc(url)+'" alt="'+esc(item.title)+'">';
+    };
+    const renderApplicationExtras = item => {
+        let html = '';
+        if (item.average_rating !== null && item.average_rating !== undefined) html += '<p class="application-rating">امتیاز کاربران: <strong>'+esc(Number(item.average_rating).toFixed(1))+'</strong> از ۵ · '+esc(item.total_votes || 0)+' رأی</p>';
+        if (Array.isArray(item.screenshots) && item.screenshots.length) html += '<section class="detail-gallery"><h2>تصاویر برنامه</h2><div class="detail-gallery-grid">'+item.screenshots.map(x=>{const u=safeUrl(x.url);return u?'<img src="'+esc(u)+'" alt="تصویر برنامه" loading="lazy">':'';}).join('')+'</div></section>';
+        if (item.prayer_text) html += '<section class="detail-extra"><h2>متن دعا</h2><div>'+cleanHtml(item.prayer_text)+'</div></section>';
+        if (Array.isArray(item.prayer_pdfs) && item.prayer_pdfs.length) html += '<section class="detail-extra"><h2>دریافت فایل‌ها</h2>'+item.prayer_pdfs.map(x=>{const u=safeUrl(x.url);return u?'<a class="button button-outline" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.original_name || 'دریافت فایل PDF')+'</a>':'';}).join(' ')+'</section>';
+        if (Array.isArray(item.audio) && item.audio.length) html += '<section class="detail-extra"><h2>فایل‌های صوتی</h2>'+item.audio.map(x=>{const u=safeUrl(x.url);return u?'<audio class="detail-player" controls preload="none" src="'+esc(u)+'"></audio>':'';}).join('')+'</section>';
+        if (Array.isArray(item.downloads) && item.downloads.length) html += '<section class="detail-extra"><h2>دریافت اپلیکیشن</h2><div class="download-list">'+item.downloads.map(d=>{const u=safeUrl(d.url);return u?'<a class="button button-outline" href="'+esc(u)+'" rel="noopener noreferrer" target="_blank">'+esc(d.label || d.platform || d.store || 'دریافت')+'</a>':'';}).join(' ')+'</div></section>';
+        return html;
+    };
     async function init() {
         $('menu-toggle').addEventListener('click', () => {
             const open = $('mobile-menu').classList.toggle('open');
@@ -40,7 +90,7 @@
             if (!slug) {
                 const result = await request(current.endpoint+'?locale='+locale+'&per_page=30');
                 const items = Array.isArray(result.data) ? result.data : [];
-                $('content-list').innerHTML = items.length ? items.map(item=>formatCard(item,current.kind)).join('') : '<div class="empty-state">محتوای منتشرشده‌ای برای نمایش وجود ندارد.</div>';
+                $('content-list').innerHTML = items.length ? items.map(formatCard).join('') : '<div class="empty-state">محتوای منتشرشده‌ای برای نمایش وجود ندارد.</div>';
                 return;
             }
             const result = await request(current.detail+encodeURIComponent(slug)+'?locale='+locale);
@@ -49,15 +99,13 @@
             $('content-title').textContent = item.title || current.title;
             $('content-description').textContent = item.excerpt || '';
             $('content-breadcrumb').textContent = item.title || current.title;
-            $('content-list').hidden = true;
+            if (item.seo_title) document.title = item.seo_title;
             const detail = $('content-detail');
+            $('content-list').hidden = true;
             detail.hidden = false;
-            const media = item.media?.url || item.icon?.url;
-            detail.innerHTML = (media ? '<img class="detail-image" src="'+esc(media)+'" alt="'+esc(item.title)+'">' : '') +
-                '<div class="detail-meta">'+esc(current.title)+'</div><div class="detail-body">'+(item.body || item.description || item.excerpt || '').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'')+'</div>';
-            if (current.kind === 'application' && Array.isArray(item.downloads) && item.downloads.length) {
-                detail.insertAdjacentHTML('beforeend','<section class="download-list"><h2>دریافت اپلیکیشن</h2>'+item.downloads.map(d=>'<a class="button button-outline" href="'+esc(d.url)+'" rel="noopener noreferrer" target="_blank">'+esc(d.label || d.platform || d.store || 'دریافت')+'</a>').join(' ')+'</section>');
-            }
+            const body = item.body || item.description || item.excerpt || '';
+            detail.innerHTML = renderMedia(item) + '<div class="detail-meta">'+esc(current.title)+'</div><div class="detail-body">'+cleanHtml(body)+'</div>' + (current.kind === 'application' ? renderApplicationExtras(item) : '');
+            if (current.kind === 'application') request('/applications/'+encodeURIComponent(slug)+'/views?locale='+locale).catch(()=>{});
         } catch (_) { fail('بارگذاری محتوا با مشکل روبه‌رو شد. لطفاً کمی بعد دوباره تلاش کنید.'); }
     }
     init();
