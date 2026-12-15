@@ -2,6 +2,12 @@
         const API = '/api/v1/public';
         const locale = 'fa';
         const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+        const safeUrl = value => {
+            try {
+                const url = new URL(value || '#', location.origin);
+                return ['http:', 'https:'].includes(url.protocol) ? url.href : '#';
+            } catch (_) { return '#'; }
+        };
         const placeholder = '<div class="card-image" aria-hidden="true">✿</div>';
         const card = (item, type) => {
             const title = esc(item.title || item.name || 'بدون عنوان');
@@ -36,7 +42,7 @@
                 if (data.about_text) document.getElementById('about-text').textContent = data.about_text;
                 const items = menu?.data?.items;
                 if (Array.isArray(items) && items.length) {
-                    const html = items.map(item => '<a href="' + esc(item.url || '#') + '">' + esc(item.label) + '</a>').join('');
+                    const html = items.map(item => '<a href="' + esc(safeUrl(item.url)) + '">' + esc(item.label) + '</a>').join('');
                     document.getElementById('desktop-menu').innerHTML = html;
                     document.getElementById('mobile-menu').innerHTML = html;
                 }
