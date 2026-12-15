@@ -52,7 +52,10 @@
         const typeLabel = current.kind === 'application' ? 'اپلیکیشن' : current.kind === 'media' ? (item.type === 'audio' ? 'صوت' : 'ویدئو') : 'مطلب';
         const url = current.detail + encodeURIComponent(item.slug || '');
         const image = safeUrl(item.icon?.url || item.media?.url);
-        return '<article class="content-card"><a href="'+url+'">'+(image ? '<img class="card-image" src="'+esc(image)+'" alt="" loading="lazy">' : '<div class="card-image" aria-hidden="true">✿</div>')+'<div class="card-body"><div class="card-meta">'+typeLabel+'</div><h2>'+title+'</h2><p>'+description+'</p></div></a></article>';
+        const imageMarkup = image
+            ? '<img class="card-image" src="'+esc(image)+'" alt="" loading="lazy" decoding="async">'
+            : '<div class="card-image" aria-hidden="true">✿</div>';
+        return '<article class="content-card"><a href="'+url+'">'+imageMarkup+'<div class="card-body"><div class="card-meta">'+typeLabel+'</div><h2>'+title+'</h2><p>'+description+'</p></div></a></article>';
     };
     async function request(url) {
         const response = await fetch(API + url, {headers:{Accept:'application/json'}});
