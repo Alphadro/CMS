@@ -77,6 +77,31 @@
         if (Array.isArray(item.downloads) && item.downloads.length) html += '<section class="detail-extra"><h2>دریافت اپلیکیشن</h2><div class="download-list">'+item.downloads.map(d=>{const u=safeUrl(d.url);return u?'<a class="button button-outline" href="'+esc(u)+'" rel="noopener noreferrer" target="_blank">'+esc(d.label || d.platform || d.store || 'دریافت')+'</a>':'';}).join(' ')+'</div></section>';
         return html;
     };
+    async function loadSiteSettings() {
+        try {
+            const response = await fetch(API + '/settings', {headers:{Accept:'application/json'}});
+            if (!response.ok) return;
+            const result = await response.json();
+            const settings = result?.data || {};
+            const siteName = settings.site_name;
+            if (siteName) {
+                $('site-name').textContent = siteName;
+                $('footer-site-name').textContent = siteName;
+                document.title = document.title.replace('یافاطمه', siteName);
+            }
+            const email = settings.site_email || settings.contact_email;
+            const contact = $('footer-contact');
+            if (contact && email && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+                const link = document.createElement('a');
+                link.href = 'mailto:' + email;
+                link.textContent = email;
+                contact.replaceChildren(link);
+            }
+        } catch (_) {
+            // Public content remains usable when optional site settings are unavailable.
+        }
+    }
+
     async function init() {
         $('menu-toggle').addEventListener('click', () => {
             const open = $('mobile-menu').classList.toggle('open');
@@ -108,5 +133,6 @@
             if (current.kind === 'application') fetch(API+'/applications/'+encodeURIComponent(slug)+'/views?locale='+locale,{method:'POST',headers:{Accept:'application/json'}}).catch(()=>{});
         } catch (_) { fail('بارگذاری محتوا با مشکل روبه‌رو شد. لطفاً کمی بعد دوباره تلاش کنید.'); }
     }
+    loadSiteSettings();
     init();
 })();
