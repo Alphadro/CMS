@@ -34,7 +34,7 @@ input,select,textarea{font:inherit;padding:10px 12px;border:1px solid #dedfeb;bo
 </nav><div class="sidebar-spacer"></div><div class="sidebar-footer">AFPedia CMS<br>نسخه مدیریت محتوا</div>
 </aside>
 <section class="main"><header class="topbar"><div class="topbar-title">@yield('heading','پنل مدیریت')</div><div class="topbar-actions">
-<div class="top-search"><input type="search" placeholder="جست‌وجو در پنل مدیریت..." aria-label="جست‌وجو"></div>
+
 <div class="user-chip"><span class="avatar">{{ mb_substr(auth()->user()->name ?? 'م',0,1) }}</span><span class="user-meta">{{ auth()->user()->name }}<small>حساب کاربری</small></span></div>
 <form class="logout-form" method="post" action="{{ route('logout') }}">@csrf <button class="logout-button" type="submit">خروج</button></form>
 </div></header><main class="content">@yield('content')</main></section>
