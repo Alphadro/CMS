@@ -83,20 +83,24 @@
             if (!response.ok) return;
             const result = await response.json();
             const settings = result?.data || {};
-            const menuResponse = await fetch(API + '/menus/main/' + locale, {headers:{Accept:'application/json'}});
-            if (menuResponse.ok) {
-                const menuResult = await menuResponse.json();
-                const items = menuResult?.data?.items;
-                if (Array.isArray(items) && items.length) {
-                    const links = items.map(item => {
-                        const href = safeUrl(item.url);
-                        return href ? '<a href="' + esc(href) + '">' + esc(item.label || '') + '</a>' : '';
-                    }).join('');
-                    const desktop = $('desktop-menu');
-                    const mobile = $('mobile-menu');
-                    if (desktop) desktop.innerHTML = links;
-                    if (mobile) mobile.innerHTML = links;
+            try {
+                const menuResponse = await fetch(API + '/menus/main/' + locale, {headers:{Accept:'application/json'}});
+                if (menuResponse.ok) {
+                    const menuResult = await menuResponse.json();
+                    const items = menuResult?.data?.items;
+                    if (Array.isArray(items) && items.length) {
+                        const links = items.map(item => {
+                            const href = safeUrl(item.url);
+                            return href ? '<a href="' + esc(href) + '">' + esc(item.label || '') + '</a>' : '';
+                        }).join('');
+                        const desktop = $('desktop-menu');
+                        const mobile = $('mobile-menu');
+                        if (desktop) desktop.innerHTML = links;
+                        if (mobile) mobile.innerHTML = links;
+                    }
                 }
+            } catch (_) {
+                // Keep the built-in navigation when the optional menu endpoint is unavailable.
             }
             const siteName = settings.site_name;
             if (siteName) {
