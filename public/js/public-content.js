@@ -105,7 +105,7 @@
             detail.hidden = false;
             const body = item.body || item.description || item.excerpt || '';
             detail.innerHTML = renderMedia(item) + '<div class="detail-meta">'+esc(current.title)+'</div><div class="detail-body">'+cleanHtml(body)+'</div>' + (current.kind === 'application' ? renderApplicationExtras(item) : '');
-            if (current.kind === 'application') request('/applications/'+encodeURIComponent(slug)+'/views?locale='+locale).catch(()=>{});
+            if (current.kind === 'application') fetch(API+'/applications/'+encodeURIComponent(slug)+'/views?locale='+locale,{method:'POST',headers:{Accept:'application/json'}}).catch(()=>{});
         } catch (_) { fail('بارگذاری محتوا با مشکل روبه‌رو شد. لطفاً کمی بعد دوباره تلاش کنید.'); }
     }
     init();
