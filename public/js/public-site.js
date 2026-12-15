@@ -15,7 +15,11 @@
             const slug = encodeURIComponent(item.slug || '');
             const href = type === 'application' ? '/applications/' + slug : type === 'media' ? '/audio-video/' + slug : '/pages/' + slug;
             const label = type === 'application' ? 'اپلیکیشن' : type === 'media' ? (item.type === 'audio' ? 'صوت' : 'ویدئو') : 'مطلب';
-            return '<article class="content-card"><a href="' + href + '">' + placeholder + '<div class="card-body"><div class="card-meta">' + label + '</div><h3>' + title + '</h3><p>' + excerpt + '</p></div></a></article>';
+            const imageUrl = safeUrl(item.icon?.url || item.media?.url);
+            const imageMarkup = imageUrl
+                ? '<img class="card-image" src="' + esc(imageUrl) + '" alt="" loading="lazy" decoding="async">'
+                : placeholder;
+            return '<article class="content-card"><a href="' + href + '">' + imageMarkup + '<div class="card-body"><div class="card-meta">' + label + '</div><h3>' + title + '</h3><p>' + excerpt + '</p></div></a></article>';
         };
         async function loadList(path, target, type) {
             const node = document.getElementById(target);
