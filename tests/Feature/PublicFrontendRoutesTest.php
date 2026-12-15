@@ -29,7 +29,9 @@ final class PublicFrontendRoutesTest extends TestCase
             $this->get($uri)
                 ->assertOk()
                 ->assertSee('css/public-site.css')
-                ->assertSee('js/public-content.js');
+                ->assertSee('js/public-content.js')
+                ->assertSee('footer-contact')
+                ->assertDontSee('mailto:info@yafateme.com');
         }
     }
 }
