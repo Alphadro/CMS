@@ -17,7 +17,7 @@
             [...parent.children].forEach(node => {
                 if (!allowed.has(node.tagName)) {
                     if (['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','FORM','INPUT','BUTTON','SVG','MATH'].includes(node.tagName)) node.remove();
-                    else { node.replaceWith(...node.childNodes); }
+                    else { visit(node); node.replaceWith(...node.childNodes); }
                     return;
                 }
                 [...node.attributes].forEach(attr => {
