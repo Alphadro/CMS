@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use Tests\TestCase;
+
+final class PublicFrontendRoutesTest extends TestCase
+{
+    public function test_public_homepage_renders_with_external_assets(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('css/public-site.css')
+            ->assertSee('js/public-site.js');
+    }
+
+    public function test_public_content_sections_render_listing_and_detail_routes(): void
+    {
+        foreach ([
+            '/pages',
+            '/pages/about',
+            '/applications',
+            '/applications/sample-app',
+            '/audio-video',
+            '/audio-video/sample-track',
+        ] as $uri) {
+            $this->get($uri)
+                ->assertOk()
+                ->assertSee('css/public-site.css')
+                ->assertSee('js/public-content.js');
+        }
+    }
+}
