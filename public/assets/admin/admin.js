@@ -197,6 +197,24 @@ async function load() {
     }
 }
 
+function formatBytes(bytes) {
+    const value = Number(bytes || 0);
+    if (value < 1024) return value + ' B';
+    if (value < 1024 * 1024) return (value / 1024).toFixed(1) + ' KB';
+    if (value < 1024 * 1024 * 1024) return (value / (1024 * 1024)).toFixed(1) + ' MB';
+    return (value / (1024 * 1024 * 1024)).toFixed(1) + ' GB';
+}
+
+function mediaPreview(item) {
+    const url = escapeHtml(item.url || '');
+    const mime = String(item.mime_type || '');
+    if (!url) return '<span>پیش‌نمایش در دسترس نیست</span>';
+    if (mime.startsWith('image/')) return '<a href="' + url + '" target="_blank" rel="noopener"><img src="' + url + '" alt="' + escapeHtml(item.original_name) + '" loading="lazy" style="width:76px;height:56px;object-fit:cover;border-radius:8px"></a>';
+    if (mime.startsWith('audio/')) return '<audio controls preload="none" style="max-width:220px"><source src="' + url + '" type="' + escapeHtml(mime) + '"></audio>';
+    if (mime.startsWith('video/')) return '<video controls preload="none" style="width:150px;max-height:90px;border-radius:8px"><source src="' + url + '" type="' + escapeHtml(mime) + '"></video>';
+    return '<a href="' + url + '" target="_blank" rel="noopener">مشاهده فایل</a>';
+}
+
 function render() {
     const columns = cfg.columns;
     $('table-head').innerHTML = '<tr>' + columns.map(column => '<th>' + escapeHtml(column) + '</th>').join('')
@@ -207,7 +225,7 @@ function render() {
         String(valueFor(item, column)).toLocaleLowerCase().includes(term)));
     $('table-body').innerHTML = filtered.length
         ? filtered.map(item => '<tr>' + columns.map(column =>
-            '<td>' + escapeHtml(valueFor(item, column)) + '</td>').join('')
+            '<td>' + (moduleName === 'media' && column === 'original_name' ? mediaPreview(item) + '<div>' + escapeHtml(valueFor(item, column)) + '</div>' : moduleName === 'media' && column === 'size' ? escapeHtml(formatBytes(item.size)) : escapeHtml(valueFor(item, column))) + '</td>').join('')
             + '<td>' + (moduleName === 'media' ? '' : '<button class="secondary edit" data-id="' + item.id + '">ویرایش</button> ')
             + '<button class="danger delete" data-id="' + item.id + '">حذف</button></td></tr>').join('')
         : '<tr><td colspan="' + (columns.length + 1) + '">موردی یافت نشد.</td></tr>';
@@ -305,7 +323,7 @@ function renderField(field, item) {
     const required = ['locale', 'title', 'name', 'slug'].includes(key);
     return '<label>' + label + (required ? ' <span style="color:#b42318">*</span>' : '') + '<input name="' + key + '" type="' + type + '" '
         + (required ? 'required ' : '')
-        + (type === 'file' ? 'required' : 'value="' + escapeHtml(value) + '"') + '></label>';
+        + (type === 'file' ? 'required accept="image/jpeg,image/png,image/webp,image/gif,audio/mpeg,audio/wav,audio/ogg,video/mp4,video/webm,application/pdf"' : 'value="' + escapeHtml(value) + '"') + '></label>';
 }
 
 async function openForm(item = null) {
@@ -315,6 +333,27 @@ async function openForm(item = null) {
         $('editor').hidden = false;
         $('form-title').textContent = item ? 'ویرایش مورد' : 'ایجاد مورد جدید';
         $('fields').innerHTML = cfg.fields.map(field => renderField(field, item)).join('');
+        if (moduleName === 'media') {
+            const fileInput = $('fields').querySelector('[name="file"]');
+            if (fileInput) fileInput.addEventListener('change', () => {
+                let preview = $('media-upload-preview');
+                if (!preview) {
+                    preview = document.createElement('div');
+                    preview.id = 'media-upload-preview';
+                    preview.className = 'wide';
+                    $('fields').appendChild(preview);
+                }
+                const file = fileInput.files?.[0];
+                if (!file) { preview.innerHTML = ''; return; }
+                const url = URL.createObjectURL(file);
+                const mime = file.type || '';
+                const visual = mime.startsWith('image/') ? '<img src="' + url + '" alt="پیش‌نمایش فایل انتخاب‌شده" style="max-width:220px;max-height:160px;border-radius:10px">'
+                    : mime.startsWith('audio/') ? '<audio controls src="' + url + '"></audio>'
+                    : mime.startsWith('video/') ? '<video controls src="' + url + '" style="max-width:260px;max-height:180px"></video>'
+                    : '<span>فایل انتخاب شد؛ پیش‌نمایش مستقیم ندارد.</span>';
+                preview.innerHTML = visual + '<p>' + escapeHtml(file.name) + ' — ' + escapeHtml(formatBytes(file.size)) + '</p>';
+            });
+        }
         const typeSelect = $('fields').querySelector('[name="type"]');
         if (typeSelect) typeSelect.addEventListener('change', () => {
             const mediaField = cfg.fields.find(field => field[0] === 'media_id');
