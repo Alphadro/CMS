@@ -242,7 +242,7 @@ function render() {
 async function loadOptions() {
     const requests = [];
     if (cfg.fields.some(field => field[2] === 'relation' && field[3].startsWith('media:'))) {
-        const kind = ['pages', 'audio-video'].includes(moduleName) ? 'image' : 'all';
+        const kind = moduleName === 'pages' ? 'image' : 'all';
         requests.push(request('/api/v1/admin/media?per_page=100' + (kind === 'image' ? '&kind=image' : ''))
             .then(result => { optionCache.media = result.data || []; }));
     }
