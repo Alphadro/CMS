@@ -50,3 +50,9 @@
 .application-facts dl div{min-width:0}.application-facts dt{font-size:11px;color:#8a806e}.application-facts dd{margin:3px 0 0;color:#234b3c;font-size:14px;font-weight:800;overflow-wrap:anywhere}
 .related-media-list{display:grid;gap:14px}.related-media-list article{padding:14px;border:1px solid #e8eee9;border-radius:14px;background:#fff}.related-media-list h3{margin:0 0 8px;color:#234b3c;font-size:15px}.related-media-list audio,.related-media-list video{display:block;width:100%;max-width:680px}.related-media-list video{max-height:360px;background:#14231d;border-radius:10px}
 @media(max-width:600px){.application-facts{padding:14px}.application-facts dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Audio/video archive filters */
+.media-filters{display:flex;flex-wrap:wrap;align-items:end;gap:14px;margin:0 0 24px;padding:16px 18px;background:#fff;border:1px solid #e8eee9;border-radius:16px}
+.media-filters label{display:grid;gap:6px;color:#53665b;font-size:12px;font-weight:700}
+.media-filters select{min-width:150px;padding:9px 32px 9px 12px;border:1px solid #dce5dd;border-radius:10px;background:#fbfaf6;color:#234b3c;font:inherit;font-size:13px}
+@media(max-width:600px){.media-filters{display:grid;grid-template-columns:1fr}.media-filters select{width:100%}}
