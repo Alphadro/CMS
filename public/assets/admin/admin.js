@@ -65,7 +65,8 @@ const configs = {
             ['slug', 'نشانی یکتا', 'text'],
             ['description', 'توضیحات', 'textarea'],
             ['body', 'متن تکمیلی', 'textarea'],
-            ['media_id', 'فایل رسانه', 'relation', 'media:asset'],
+            ['media_id', 'فایل اصلی صوت/ویدئو', 'relation', 'media:asset'],
+            ['cover_image_id', 'تصویر کاور', 'relation', 'media:image'],
             ['category_ids', 'دسته‌بندی‌ها', 'relation', 'categories'],
             ['application_ids', 'اپلیکیشن‌های مرتبط', 'relation', 'applications'],
             ['sort_order', 'ترتیب نمایش', 'number', '0'],
@@ -132,6 +133,7 @@ function valueFor(item, key) {
     }
     if (key === 'is_active') return item[key] ? '1' : '0';
     if (key === 'featured_image_id') return item.featured_image?.id ?? '';
+    if (key === 'cover_image_id') return item.cover_image?.id ?? '';
     if (key === 'media_id') return item.media?.id ?? '';
     if (key === 'category_ids' || key === 'application_ids') return item[key] || [];
     if (key === 'downloads_json') return JSON.stringify(item.downloads || [], null, 2);
@@ -222,7 +224,7 @@ function render() {
 async function loadOptions() {
     const requests = [];
     if (cfg.fields.some(field => field[2] === 'relation' && field[3].startsWith('media:'))) {
-        const kind = moduleName === 'pages' ? 'image' : 'all';
+        const kind = ['pages', 'audio-video'].includes(moduleName) ? 'image' : 'all';
         requests.push(request('/api/v1/admin/media?per_page=100' + (kind === 'image' ? '&kind=image' : ''))
             .then(result => { optionCache.media = result.data || []; }));
     }
@@ -347,7 +349,7 @@ function formData() {
         if (multiNames.includes(key)) {
             if (!Array.isArray(data[key])) data[key] = [];
             data[key].push(Number(value));
-        } else if (['featured_image_id', 'icon_id', 'media_id', 'parent_id', 'position', 'sort_order'].includes(key)) {
+        } else if (['featured_image_id', 'cover_image_id', 'icon_id', 'media_id', 'parent_id', 'position', 'sort_order'].includes(key)) {
             if (value !== '') data[key] = Number(value);
         } else if (key === 'platforms') {
             data[key] = value ? String(value).split(',').map(part => part.trim()).filter(Boolean) : [];
@@ -368,7 +370,7 @@ function formData() {
     for (const name of multiNames) {
         if (form.querySelector('[name="' + name + '"]')) data[name] = data[name] || [];
     }
-    for (const name of ['featured_image_id', 'parent_id']) {
+    for (const name of ['featured_image_id', 'cover_image_id', 'parent_id']) {
         const control = form.querySelector('[name="' + name + '"]');
         if (control && control.value === '') data[name] = null;
     }
@@ -435,6 +437,7 @@ $('table-body').addEventListener('click', async event => {
             const merged = AFPediaAdmin.mergeRecord(record);
             if (moduleName === 'audio-video') {
                 merged.media_id = record.media?.id ?? '';
+                merged.cover_image_id = record.cover_image?.id ?? '';
                 merged.category_ids = record.category_ids || [];
                 merged.application_ids = record.application_ids || [];
             }
