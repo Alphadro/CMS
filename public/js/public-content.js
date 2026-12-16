@@ -52,7 +52,7 @@
         const typeLabel = current.kind === 'application' ? 'اپلیکیشن' : current.kind === 'media' ? (item.type === 'audio' ? 'صوت' : 'ویدئو') : 'مطلب';
         const url = current.detail + encodeURIComponent(item.slug || '');
         const imageSource = item.icon?.url || (current.kind === 'page' ? item.media?.url : null);
-        const image = safeUrl(imageSource);
+        const image = imageSource ? safeUrl(imageSource) : '';
         const imageMarkup = image
             ? '<img class="card-image" src="'+esc(image)+'" alt="" loading="lazy" decoding="async">'
             : '<div class="card-image" aria-hidden="true">✿</div>';
