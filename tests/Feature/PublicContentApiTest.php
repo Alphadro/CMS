@@ -123,7 +123,9 @@ final class PublicContentApiTest extends TestCase
 
         $this->getJson('/api/v1/public/audio-video/track-with-cover?locale=fa')
             ->assertOk()->assertJsonPath('data.media.id', $audio->getKey())
-            ->assertJsonPath('data.media.mime_type', 'audio/mpeg');
+            ->assertJsonPath('data.media.mime_type', 'audio/mpeg')
+            ->assertJsonPath('data.cover_image.id', $cover->getKey())
+            ->assertJsonPath('data.cover_image.mime_type', 'image/jpeg');
     }
 
     public function test_application_related_content_validates_pagination_bounds(): void
