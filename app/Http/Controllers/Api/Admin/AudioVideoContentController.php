@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 final class AudioVideoContentController extends Controller
@@ -247,14 +248,14 @@ final class AudioVideoContentController extends Controller
             'cover_image' => $cover ? [
                 'id' => $cover->getKey(), 'original_name' => $cover->original_name,
                 'mime_type' => $cover->mime_type, 'size' => $cover->size,
-                'url' => \Illuminate\Support\Facades\Storage::disk($cover->disk)->url($cover->path),
+                'url' => Storage::disk($cover->disk)->url($cover->path),
             ] : null,
             'media' => $asset ? [
                 'id' => $asset->getKey(),
                 'original_name' => $asset->original_name,
                 'mime_type' => $asset->mime_type,
                 'size' => $asset->size,
-                'url' => \Illuminate\Support\Facades\Storage::disk($asset->disk)->url($asset->path),
+                'url' => Storage::disk($asset->disk)->url($asset->path),
             ] : null,
             'category_ids' => $content->categories->modelKeys(),
             'application_ids' => $content->linkedApplications->modelKeys(),
