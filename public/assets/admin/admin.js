@@ -304,6 +304,7 @@ function relationOptions(field, currentValue) {
 
 function renderField(field, item) {
     const [key, label, type, extra] = field;
+    const relation = type === 'relation' ? extra : ''; 
     const value = item ? valueFor(item, key) : (extra && !['draft|published', 'audio|video', '1|0'].includes(extra) ? extra : '');
     if (type === 'relation') {
         const uploadable = relation.startsWith('media:');
