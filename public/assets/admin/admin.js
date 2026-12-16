@@ -306,8 +306,16 @@ function renderField(field, item) {
     const [key, label, type, extra] = field;
     const value = item ? valueFor(item, key) : (extra && !['draft|published', 'audio|video', '1|0'].includes(extra) ? extra : '');
     if (type === 'relation') {
+        const uploadable = relation.startsWith('media:');
+        const accept = relation === 'media:image' ? 'image/*'
+            : relation === 'media:pdf' ? 'application/pdf'
+            : relation === 'media:audio' ? 'audio/*'
+            : relation === 'media:asset' ? 'audio/*,video/*' : '';
         return '<label' + (MULTI_FIELDS.includes(key) ? ' class="wide"' : '') + '>'
-            + label + relationOptions(field, value) + '</label>';
+            + label + relationOptions(field, value)
+            + (uploadable ? '<span class="relation-upload-wrap"><input type="file" class="relation-upload" data-relation-key="' + key + '" data-relation="' + relation + '" accept="' + accept + '"'
+                + (MULTI_FIELDS.includes(key) ? ' multiple' : '') + '><small>یا فایل را همین‌جا بارگذاری کنید؛ پس از بارگذاری خودکار انتخاب می‌شود.</small></span>' : '')
+            + '</label>';
     }
     if (type === 'textarea') {
         return '<label class="wide">' + label + '<textarea name="' + key + '" rows="4">'
@@ -354,6 +362,40 @@ async function openForm(item = null) {
                 preview.innerHTML = visual + '<p>' + escapeHtml(file.name) + ' — ' + escapeHtml(formatBytes(file.size)) + '</p>';
             });
         }
+        $('fields').querySelectorAll('.relation-upload').forEach(input => {
+            input.addEventListener('change', async () => {
+                const key = input.dataset.relationKey;
+                const relation = input.dataset.relation;
+                const select = $('fields').querySelector('[name="' + key + '"]');
+                const files = Array.from(input.files || []);
+                if (!files.length || !select) return;
+                input.disabled = true;
+                try {
+                    const selected = MULTI_FIELDS.includes(key)
+                        ? Array.from(select.selectedOptions).map(option => option.value)
+                        : (select.value ? [select.value] : []);
+                    for (const file of files) {
+                        const body = new FormData();
+                        body.append('file', file);
+                        const result = await request('/api/v1/admin/media', { method: 'POST', body });
+                        if (result.data) {
+                            optionCache.media = [result.data, ...(optionCache.media || []).filter(item => String(item.id) !== String(result.data.id))];
+                            selected.push(String(result.data.id));
+                        }
+                    }
+                    select.innerHTML = relationOptions(
+                        cfg.fields.find(field => field[0] === key),
+                        MULTI_FIELDS.includes(key) ? selected : selected[selected.length - 1]
+                    );
+                    notify('فایل بارگذاری و به فرم اضافه شد. برای ثبت نهایی، فرم را ذخیره کنید.', true);
+                    input.value = '';
+                } catch (error) {
+                    notify('بارگذاری فایل ناموفق بود: ' + error.message, false);
+                } finally {
+                    input.disabled = false;
+                }
+            });
+        });
         const typeSelect = $('fields').querySelector('[name="type"]');
         if (typeSelect) typeSelect.addEventListener('change', () => {
             const mediaField = cfg.fields.find(field => field[0] === 'media_id');
