@@ -43,8 +43,13 @@
                 const data = settingsResult.status === 'fulfilled' ? (settingsResult.value?.data || {}) : {};
                 const email = data.site_email || data.contact_email;
                 const contactLink = document.getElementById('contact-link');
-                if (contactLink && typeof email === 'string' && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
-                    contactLink.href = 'mailto:' + email;
+                if (typeof email === 'string' && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+                    if (contactLink) contactLink.href = 'mailto:' + email;
+                    const footerEmail = document.getElementById('footer-email');
+                    if (footerEmail) {
+                        footerEmail.href = 'mailto:' + email;
+                        footerEmail.textContent = email;
+                    }
                 }
                 if (data.site_name) document.getElementById('site-name').textContent = data.site_name;
                 if (data.hero_title) document.getElementById('hero-title').textContent = data.hero_title;
