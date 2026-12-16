@@ -181,6 +181,7 @@ final class AudioVideoContentController extends Controller
             'description' => ['sometimes', 'nullable', 'string'],
             'body' => ['sometimes', 'nullable', 'string'],
             'media_id' => [$creating ? 'required' : 'sometimes', 'integer', 'exists:media,id'],
+            'cover_image_id' => ['sometimes', 'nullable', 'integer', Rule::exists('media', 'id')->where(fn ($query) => $query->where('mime_type', 'like', 'image/%'))],
             'category_ids' => ['sometimes', 'array'],
             'category_ids.*' => ['integer', 'distinct', 'exists:categories,id'],
             'application_ids' => ['sometimes', 'array'],
@@ -203,6 +204,15 @@ final class AudioVideoContentController extends Controller
             ]);
         }
 
+        if (array_key_exists('cover_image_id', $data)) {
+            $content->media()->newPivotStatement()->where('content_id', $content->getKey())->where('role', 'featured_image')->delete();
+            if ($data['cover_image_id'] !== null) {
+                $cover = Media::query()->lockForUpdate()->findOrFail($data['cover_image_id']);
+                abort_unless(str_starts_with((string) $cover->mime_type, 'image/'), 422, 'Cover must be an image.');
+                $content->media()->attach($cover->getKey(), ['role' => 'featured_image', 'position' => 0]);
+            }
+        }
+
         if (array_key_exists('category_ids', $data)) {
             $categoryService->syncContentCategories($content, $data['category_ids']);
         }
@@ -218,6 +228,7 @@ final class AudioVideoContentController extends Controller
     private function contentData(Content $content): array
     {
         $asset = $content->media->first(fn (Media $media) => in_array($media->pivot->role, ['audio_asset', 'video_asset'], true));
+        $cover = $content->media->first(fn (Media $media) => $media->pivot->role === 'featured_image');
         return [
             'id' => $content->getKey(),
             'type' => $content->type,
@@ -233,6 +244,11 @@ final class AudioVideoContentController extends Controller
                 'status' => $translation->status,
                 'published_at' => $translation->published_at?->toISOString(),
             ])->values(),
+            'cover_image' => $cover ? [
+                'id' => $cover->getKey(), 'original_name' => $cover->original_name,
+                'mime_type' => $cover->mime_type, 'size' => $cover->size,
+                'url' => \\Illuminate\\Support\\Facades\\Storage::disk($cover->disk)->url($cover->path),
+            ] : null,
             'media' => $asset ? [
                 'id' => $asset->getKey(),
                 'original_name' => $asset->original_name,
