@@ -20,10 +20,18 @@ final class MediaController extends Controller
         'image/webp',
         'image/gif',
         'audio/mpeg',
+        'audio/mp3',
         'audio/wav',
+        'audio/x-wav',
+        'audio/wave',
         'audio/ogg',
+        'audio/aac',
+        'audio/mp4',
+        'audio/x-m4a',
+        'audio/flac',
         'video/mp4',
         'video/webm',
+        'video/quicktime',
         'application/pdf',
     ];
 
