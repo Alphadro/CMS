@@ -17,10 +17,16 @@
             const label = type === 'application' ? 'اپلیکیشن' : type === 'media' ? (item.type === 'audio' ? 'صوت' : 'ویدئو') : 'مطلب';
             const imageSource = item.icon?.url || (type === 'page' ? item.media?.url : null);
             const imageUrl = imageSource ? safeUrl(imageSource) : '';
+            const mediaUrl = type === 'media' && item.media?.url ? safeUrl(item.media.url) : '';
+            const mediaPlayer = mediaUrl && item.type === 'audio'
+                ? '<audio class="home-media-player" controls preload="none" src="' + esc(mediaUrl) + '">مرورگر شما از پخش صوت پشتیبانی نمی‌کند.</audio>'
+                : mediaUrl && item.type === 'video'
+                    ? '<video class="home-media-player" controls preload="none" src="' + esc(mediaUrl) + '">مرورگر شما از پخش ویدئو پشتیبانی نمی‌کند.</video>'
+                    : '';
             const imageMarkup = imageUrl
                 ? '<img class="card-image" src="' + esc(imageUrl) + '" alt="" loading="lazy" decoding="async">'
                 : placeholder;
-            return '<article class="content-card"><a href="' + href + '">' + imageMarkup + '<div class="card-body"><div class="card-meta">' + label + '</div><h3>' + title + '</h3><p>' + excerpt + '</p></div></a></article>';
+            return '<article class="content-card">' + imageMarkup + '<div class="card-body"><div class="card-meta">' + label + '</div><h3><a href="' + href + '">' + title + '</a></h3><p>' + excerpt + '</p>' + mediaPlayer + '</div></article>';
         };
         async function loadList(path, target, type) {
             const node = document.getElementById(target);
