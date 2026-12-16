@@ -13,7 +13,10 @@ final class PublicFrontendRoutesTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('css/public-site.css')
-            ->assertSee('js/public-site.js');
+            ->assertSee('js/public-site.js')
+            ->assertSee('id="contact-link"', false)
+            ->assertSee('id="footer-email"', false)
+            ->assertDontSee('mailto:info@yafateme.com');
     }
 
     public function test_public_content_sections_render_listing_and_detail_routes(): void
