@@ -18,6 +18,11 @@
     <main class="container public-content-wrap">
         <div class="breadcrumbs"><a href="/">خانه</a><span> / </span><span id="content-breadcrumb">محتوا</span></div>
         <header class="public-content-heading"><span class="eyebrow" id="content-kicker">یافاطمه</span><h1 id="content-title">در حال بارگذاری...</h1><p id="content-description"></p></header>
+        <div id="media-filters" class="media-filters" hidden aria-label="فیلتر آرشیو رسانه">
+            <label>نوع محتوا <select id="media-type"><option value="">همه</option><option value="audio">صوت</option><option value="video">ویدئو</option></select></label>
+            <label>دسته‌بندی <select id="media-category"><option value="">همه دسته‌ها</option></select></label>
+            <label>مرتب‌سازی <select id="media-sort"><option value="manual">پیش‌فرض</option><option value="latest">جدیدترین</option><option value="oldest">قدیمی‌ترین</option><option value="title">عنوان</option></select></label>
+        </div>
         <div id="content-list" class="cards" aria-live="polite"><div class="empty-state skeleton">در حال دریافت اطلاعات...</div></div>
         <article id="content-detail" class="public-detail" hidden></article>
     </main>
