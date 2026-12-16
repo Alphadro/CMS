@@ -15,7 +15,8 @@
             const slug = encodeURIComponent(item.slug || '');
             const href = type === 'application' ? '/applications/' + slug : type === 'media' ? '/audio-video/' + slug : '/pages/' + slug;
             const label = type === 'application' ? 'اپلیکیشن' : type === 'media' ? (item.type === 'audio' ? 'صوت' : 'ویدئو') : 'مطلب';
-            const imageUrl = safeUrl(item.icon?.url || item.media?.url);
+            const imageSource = item.icon?.url || (type === 'page' ? item.media?.url : null);
+            const imageUrl = safeUrl(imageSource);
             const imageMarkup = imageUrl
                 ? '<img class="card-image" src="' + esc(imageUrl) + '" alt="" loading="lazy" decoding="async">'
                 : placeholder;
