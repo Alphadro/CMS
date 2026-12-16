@@ -76,14 +76,23 @@
         return '<img class="detail-image" src="'+esc(url)+'" alt="'+esc(item.title)+'">';
     };
     const renderApplicationExtras = item => {
-        let html = '';
+        let html = '<section class="application-facts"><dl>';
+        [['توسعه‌دهنده',item.developer_name],['نسخه',item.version],['شناسه بسته',item.package_identifier],['سیستم‌عامل',Array.isArray(item.platforms)?item.platforms.join('، '):''],['تعداد نصب',item.installation_count],['بازدید',item.view_count]].forEach(([label,value])=>{if(value !== null && value !== undefined && value !== '') html += '<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>';});
+        html += '</dl></section>';
         if (item.average_rating !== null && item.average_rating !== undefined) html += '<p class="application-rating">امتیاز کاربران: <strong>'+esc(Number(item.average_rating).toFixed(1))+'</strong> از ۵ · '+esc(item.total_votes || 0)+' رأی</p>';
         if (Array.isArray(item.screenshots) && item.screenshots.length) html += '<section class="detail-gallery"><h2>تصاویر برنامه</h2><div class="detail-gallery-grid">'+item.screenshots.map(x=>{const u=safeUrl(x.url);return u?'<img src="'+esc(u)+'" alt="تصویر برنامه" loading="lazy">':'';}).join('')+'</div></section>';
         if (item.prayer_text) html += '<section class="detail-extra"><h2>متن دعا</h2><div>'+cleanHtml(item.prayer_text)+'</div></section>';
-        if (Array.isArray(item.prayer_pdfs) && item.prayer_pdfs.length) html += '<section class="detail-extra"><h2>دریافت فایل‌ها</h2>'+item.prayer_pdfs.map(x=>{const u=safeUrl(x.url);return u?'<a class="button button-outline" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.original_name || 'دریافت فایل PDF')+'</a>':'';}).join(' ')+'</section>';
-        if (Array.isArray(item.audio) && item.audio.length) html += '<section class="detail-extra"><h2>فایل‌های صوتی</h2>'+item.audio.map(x=>{const u=safeUrl(x.url);return u?'<audio class="detail-player" controls preload="none" src="'+esc(u)+'"></audio>':'';}).join('')+'</section>';
-        if (Array.isArray(item.downloads) && item.downloads.length) html += '<section class="detail-extra"><h2>دریافت اپلیکیشن</h2><div class="download-list">'+item.downloads.map(d=>{const u=safeUrl(d.url);return u?'<a class="button button-outline" href="'+esc(u)+'" rel="noopener noreferrer" target="_blank">'+esc(d.label || d.platform || d.store || 'دریافت')+'</a>':'';}).join(' ')+'</div></section>';
+        if (item.prayer_pdfs?.length) html += '<section class="detail-extra"><h2>دریافت فایل‌ها</h2>'+item.prayer_pdfs.map(x=>{const u=safeUrl(x.url);return u?'<a class="button button-outline" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.original_name || 'دریافت فایل PDF')+'</a>':'';}).join(' ')+'</section>';
+        if (item.audio?.length) html += '<section class="detail-extra"><h2>فایل‌های صوتی</h2>'+item.audio.map(x=>{const u=safeUrl(x.url);return u?'<audio class="detail-player" controls preload="none" src="'+esc(u)+'"></audio>':'';}).join('')+'</section>';
+        if (item.downloads?.length) html += '<section class="detail-extra"><h2>دریافت اپلیکیشن</h2><div class="download-list">'+item.downloads.map(d=>{const u=safeUrl(d.url);return u?'<a class="button button-outline" href="'+esc(u)+'" rel="noopener noreferrer" target="_blank">'+esc(d.label || d.platform || d.store || 'دریافت')+'</a>':'';}).join(' ')+'</div></section>';
+        if (item.privacy_policy) html += '<section class="detail-extra"><h2>حریم خصوصی</h2><div>'+cleanHtml(item.privacy_policy)+'</div></section>';
+        if (item.technical_info) html += '<section class="detail-extra"><h2>اطلاعات فنی</h2><div>'+cleanHtml(item.technical_info)+'</div></section>';
+        if (Array.isArray(item.related_applications) && item.related_applications.length) html += '<section class="detail-extra"><h2>اپلیکیشن‌های دیگر یافاطمه</h2><div class="cards">'+item.related_applications.map(app=>'<article class="content-card"><a href="/applications/'+encodeURIComponent(app.slug || '')+'">'+(app.icon?.url?'<img class="card-image" src="'+esc(safeUrl(app.icon.url))+'" alt="" loading="lazy">':'<div class="card-image">✿</div>')+'<div class="card-body"><h3>'+esc(app.title || '')+'</h3><p>'+esc(app.excerpt || '')+'</p></div></a></article>').join('')+'</div></section>';
         return html;
+    };
+    const renderRelatedMedia = items => {
+        if (!items.length) return '';
+        return '<section class="detail-extra"><h2>صوت و تصویر مرتبط با این اپلیکیشن</h2><div class="related-media-list">'+items.map(item=>{const url=safeUrl(item.media?.url);const player=url && item.type==='audio'?'<audio controls preload="none" src="'+esc(url)+'"></audio>':url && item.type==='video'?'<video controls preload="none" src="'+esc(url)+'"></video>':'';return '<article><h3>'+esc(item.title || '')+'</h3>'+player+'</article>';}).join('')+'</div></section>';
     };
     async function loadSiteSettings() {
         try {
@@ -162,7 +171,16 @@
             detail.hidden = false;
             const body = item.body || item.description || item.excerpt || '';
             detail.innerHTML = renderMedia(item) + '<div class="detail-meta">'+esc(current.title)+'</div><div class="detail-body">'+cleanHtml(body)+'</div>' + (current.kind === 'application' ? renderApplicationExtras(item) : '');
-            if (current.kind === 'application') fetch(API+'/applications/'+encodeURIComponent(slug)+'/views?locale='+locale,{method:'POST',headers:{Accept:'application/json'}}).catch(()=>{});
+            if (current.kind === 'application') {
+                fetch(API+'/applications/'+encodeURIComponent(slug)+'/views?locale='+locale,{method:'POST',headers:{Accept:'application/json'}}).catch(()=>{});
+                try {
+                    const related = await request('/applications/'+encodeURIComponent(slug)+'/content?locale='+locale+'&per_page=12');
+                    const mediaItems = Array.isArray(related.data) ? related.data : [];
+                    detail.insertAdjacentHTML('beforeend', renderRelatedMedia(mediaItems));
+                } catch (_) {
+                    // Related media is optional; keep the application detail available.
+                }
+            }
         } catch (_) { fail('بارگذاری محتوا با مشکل روبه‌رو شد. لطفاً کمی بعد دوباره تلاش کنید.'); }
     }
     loadSiteSettings();
