@@ -247,7 +247,7 @@ final class AudioVideoContentController extends Controller
             'cover_image' => $cover ? [
                 'id' => $cover->getKey(), 'original_name' => $cover->original_name,
                 'mime_type' => $cover->mime_type, 'size' => $cover->size,
-                'url' => \\Illuminate\\Support\\Facades\\Storage::disk($cover->disk)->url($cover->path),
+                'url' => \Illuminate\Support\Facades\Storage::disk($cover->disk)->url($cover->path),
             ] : null,
             'media' => $asset ? [
                 'id' => $asset->getKey(),
