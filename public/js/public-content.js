@@ -115,7 +115,7 @@
             }
             const email = settings.site_email || settings.contact_email;
             const contact = $('footer-contact');
-            if (contact && email && /^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) {
+            if (contact && email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
                 const link = document.createElement('a');
                 link.href = 'mailto:' + email;
                 link.textContent = email;
