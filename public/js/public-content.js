@@ -56,7 +56,11 @@
         const imageMarkup = image
             ? '<img class="card-image" src="'+esc(image)+'" alt="" loading="lazy" decoding="async">'
             : '<div class="card-image" aria-hidden="true">✿</div>';
-        return '<article class="content-card"><a href="'+url+'">'+imageMarkup+'<div class="card-body"><div class="card-meta">'+typeLabel+'</div><h2>'+title+'</h2><p>'+description+'</p></div></a></article>';
+        const applicationMeta = current.kind === 'application'
+            ? '<div class="card-meta">'+[item.version ? 'نسخه '+esc(item.version) : '', Array.isArray(item.platforms) ? item.platforms.map(esc).join(' · ') : '', item.average_rating !== null && item.average_rating !== undefined ? '★ '+esc(Number(item.average_rating).toFixed(1)) : ''].filter(Boolean).join(' · ')+'</div>'
+            : '<div class="card-meta">'+typeLabel+'</div>';
+        const applicationAction = current.kind === 'application' ? '<span class="card-action">مشاهده جزئیات و دریافت <span aria-hidden="true">←</span></span>' : '';
+        return '<article class="content-card"><a href="'+url+'">'+imageMarkup+'<div class="card-body">'+applicationMeta+'<h2>'+title+'</h2><p>'+description+'</p>'+applicationAction+'</div></a></article>';
     };
     async function request(url) {
         const response = await fetch(API + url, {headers:{Accept:'application/json'}});
