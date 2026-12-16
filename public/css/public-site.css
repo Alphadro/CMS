@@ -40,3 +40,5 @@
 .application-rating{color:#7c6844;background:#f8f3e9;border-radius:12px;padding:10px 14px;display:inline-block}
 .detail-extra{overflow-wrap:anywhere}
 .detail-extra .button{margin:5px}
+
+.home-media-player{display:block;width:100%;margin-top:14px;border-radius:10px}.home-media-player video{max-height:190px;object-fit:cover}.content-card h3 a{color:inherit}.content-card h3 a:hover{color:#1c6652}
