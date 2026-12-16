@@ -51,7 +51,7 @@
         const description = esc(item.excerpt || item.description || '');
         const typeLabel = current.kind === 'application' ? 'اپلیکیشن' : current.kind === 'media' ? (item.type === 'audio' ? 'صوت' : 'ویدئو') : 'مطلب';
         const url = current.detail + encodeURIComponent(item.slug || '');
-        const imageSource = item.icon?.url || (current.kind === 'page' ? item.media?.url : null);
+        const imageSource = item.icon?.url || (current.kind === 'media' ? item.cover_image?.url : current.kind === 'page' ? item.media?.url : null);
         const image = imageSource ? safeUrl(imageSource) : '';
         const imageMarkup = image
             ? '<img class="card-image" src="'+esc(image)+'" alt="" loading="lazy" decoding="async">'
@@ -59,7 +59,7 @@
         const applicationMeta = current.kind === 'application'
             ? '<div class="card-meta">'+[item.version ? 'نسخه '+esc(item.version) : '', Array.isArray(item.platforms) ? item.platforms.map(esc).join(' · ') : '', item.average_rating !== null && item.average_rating !== undefined ? '★ '+esc(Number(item.average_rating).toFixed(1)) : ''].filter(Boolean).join(' · ')+'</div>'
             : '<div class="card-meta">'+typeLabel+'</div>';
-        const applicationAction = current.kind === 'application' ? '<span class="card-action">مشاهده جزئیات و دریافت <span aria-hidden="true">←</span></span>' : '';
+        const applicationAction = current.kind === 'application' ? '<span class="card-action">مشاهده جزئیات و دریافت <span aria-hidden="true">←</span></span>' : current.kind === 'media' ? '<span class="card-action">مشاهده و پخش <span aria-hidden="true">←</span></span>' : '';
         return '<article class="content-card"><a href="'+url+'">'+imageMarkup+'<div class="card-body">'+applicationMeta+'<h2>'+title+'</h2><p>'+description+'</p>'+applicationAction+'</div></a></article>';
     };
     async function request(url) {
@@ -139,6 +139,33 @@
         }
     }
 
+    async function loadMediaCategories() {
+        const select = $('media-category');
+        if (!select) return;
+        try {
+            const result = await request('/categories?locale='+locale);
+            (Array.isArray(result.data) ? result.data : []).filter(item => ['audio','video'].includes(item.scope)).forEach(item => {
+                const option = document.createElement('option'); option.value = item.slug || ''; option.textContent = item.name || '';
+                if (option.value) select.append(option);
+            });
+        } catch (_) { /* Category filter remains available with the all option. */ }
+    }
+    async function loadListing() {
+        const params = new URLSearchParams({locale, per_page:'30'});
+        if (current.kind === 'media') {
+            const type = $('media-type')?.value || '';
+            const category = $('media-category')?.value || '';
+            const sort = $('media-sort')?.value || 'manual';
+            if (type) params.set('type', type);
+            if (category) params.set('category', category);
+            if (sort) params.set('sort', sort);
+        }
+        try {
+            const result = await request(current.endpoint+'?'+params.toString());
+            const items = Array.isArray(result.data) ? result.data : [];
+            $('content-list').innerHTML = items.length ? items.map(formatCard).join('') : '<div class="empty-state">محتوای منتشرشده‌ای برای نمایش وجود ندارد.</div>';
+        } catch (_) { fail('بارگذاری محتوا با مشکل روبه‌رو شد. لطفاً کمی بعد دوباره تلاش کنید.'); }
+    }
     async function init() {
         $('menu-toggle').addEventListener('click', () => {
             const open = $('mobile-menu').classList.toggle('open');
@@ -148,13 +175,16 @@
         $('content-title').textContent = current.title;
         $('content-breadcrumb').textContent = current.title;
         document.title = current.title + ' | یافاطمه';
-        try {
-            if (!slug) {
-                const result = await request(current.endpoint+'?locale='+locale+'&per_page=30');
-                const items = Array.isArray(result.data) ? result.data : [];
-                $('content-list').innerHTML = items.length ? items.map(formatCard).join('') : '<div class="empty-state">محتوای منتشرشده‌ای برای نمایش وجود ندارد.</div>';
-                return;
+        if (!slug) {
+            if (current.kind === 'media') {
+                $('media-filters').hidden = false;
+                await loadMediaCategories();
+                ['media-type','media-category','media-sort'].forEach(id => $(id).addEventListener('change', loadListing));
             }
+            await loadListing();
+            return;
+        }
+        try {
             const result = await request(current.detail+encodeURIComponent(slug)+'?locale='+locale);
             const item = result.data;
             if (!item) throw new Error('Missing content');
