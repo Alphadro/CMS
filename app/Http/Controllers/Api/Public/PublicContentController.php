@@ -289,6 +289,7 @@ final class PublicContentController extends Controller
             default => 'featured_image',
         };
         $asset = $content->media->first(fn (Media $media) => $media->pivot->role === $assetRole);
+        $cover = $content->media->first(fn (Media $media) => $media->pivot->role === 'featured_image');
         $data = [
             'id' => $content->getKey(), 'type' => $content->type,
             'title' => $translation?->title, 'slug' => $translation?->slug,
@@ -296,6 +297,7 @@ final class PublicContentController extends Controller
             'published_at' => $translation?->published_at?->toISOString(),
             'seo_title' => $translation?->seo_title, 'seo_description' => $translation?->seo_description,
             'media' => $asset ? $this->mediaData($asset) : null,
+            'cover_image' => $cover ? $this->mediaData($cover) : null,
         ];
         if ($includeRelations) {
             $data['categories'] = $content->categories->map(fn ($category) => [
