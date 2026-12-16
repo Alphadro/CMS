@@ -36,16 +36,21 @@
         }
         async function loadSiteData() {
             try {
-                const [settings, menu] = await Promise.all([
-                    fetch(API + '/settings').then(r => r.ok ? r.json() : null),
-                    fetch(API + '/menus/main/' + locale).then(r => r.ok ? r.json() : null)
+                const [settingsResult, menuResult] = await Promise.allSettled([
+                    fetch(API + '/settings', {headers:{'Accept':'application/json'}}).then(r => r.ok ? r.json() : null),
+                    fetch(API + '/menus/main/' + locale, {headers:{'Accept':'application/json'}}).then(r => r.ok ? r.json() : null)
                 ]);
-                const data = settings?.data || {};
+                const data = settingsResult.status === 'fulfilled' ? (settingsResult.value?.data || {}) : {};
+                const email = data.site_email || data.contact_email;
+                const contactLink = document.getElementById('contact-link');
+                if (contactLink && typeof email === 'string' && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+                    contactLink.href = 'mailto:' + email;
+                }
                 if (data.site_name) document.getElementById('site-name').textContent = data.site_name;
                 if (data.hero_title) document.getElementById('hero-title').textContent = data.hero_title;
                 if (data.hero_subtitle) document.getElementById('hero-subtitle').textContent = data.hero_subtitle;
                 if (data.about_text) document.getElementById('about-text').textContent = data.about_text;
-                const items = menu?.data?.items;
+                const items = menuResult.status === 'fulfilled' ? menuResult.value?.data?.items : null;
                 if (Array.isArray(items) && items.length) {
                     const html = items.map(item => '<a href="' + esc(safeUrl(item.url)) + '">' + esc(item.label) + '</a>').join('');
                     document.getElementById('desktop-menu').innerHTML = html;
