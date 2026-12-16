@@ -16,6 +16,11 @@ final class PublicFrontendRoutesTest extends TestCase
             ->assertSee('js/public-site.js')
             ->assertSee('id="contact-link"', false)
             ->assertSee('id="footer-email"', false)
+            ->assertSee('id="activities"', false)
+            ->assertSee('id="latest-cards"', false)
+            ->assertSee('id="application-cards"', false)
+            ->assertSee('id="media-cards"', false)
+            ->assertSee('id="contact"', false)
             ->assertDontSee('mailto:info@yafateme.com');
     }
 
