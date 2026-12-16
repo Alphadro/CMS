@@ -43,7 +43,7 @@
                 const data = settingsResult.status === 'fulfilled' ? (settingsResult.value?.data || {}) : {};
                 const email = data.site_email || data.contact_email;
                 const contactLink = document.getElementById('contact-link');
-                if (typeof email === 'string' && /^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) {
+                if (typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
                     if (contactLink) contactLink.href = 'mailto:' + email;
                     const footerEmail = document.getElementById('footer-email');
                     if (footerEmail) {
