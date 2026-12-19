@@ -107,11 +107,15 @@ final class PublicContentApiTest extends TestCase
     {
         $author = $this->author();
         $content = $this->content($author, 'application', 'reportable-app', 'published', 'fa');
+        $content->translations()->create([
+            'locale' => 'en', 'title' => 'Reportable App', 'slug' => 'reportable-app-en',
+            'status' => 'published', 'published_at' => now(),
+        ]);
         $application = $content->application()->create([]);
         $application->translations()->create(['locale' => 'fa']);
 
-        $submitted = $this->postJson('/api/v1/public/applications/reportable-app/reports', [
-            'locale' => 'fa',
+        $submitted = $this->postJson('/api/v1/public/applications/reportable-app-en/reports', [
+            'locale' => 'en',
             'type' => 'error',
             'name' => 'کاربر',
             'email' => 'user@example.org',
@@ -127,13 +131,15 @@ final class PublicContentApiTest extends TestCase
 
         $this->actingAs($author)->getJson('/api/v1/admin/application-reports')
             ->assertOk()
-            ->assertJsonPath('data.0.application_title', 'reportable-app')
+            ->assertJsonPath('data.0.application_title', 'Reportable App')
+            ->assertJsonPath('data.0.locale', 'en')
             ->assertJsonPath('data.0.status', 'pending');
 
         $this->actingAs($author)->getJson('/api/v1/admin/application-reports/'.$reportId)
             ->assertOk()
             ->assertJsonPath('data.id', $reportId)
-            ->assertJsonPath('data.application_title', 'reportable-app')
+            ->assertJsonPath('data.application_title', 'Reportable App')
+            ->assertJsonPath('data.locale', 'en')
             ->assertJsonPath('data.message', 'هنگام باز کردن برنامه خطا رخ می‌دهد.')
             ->assertJsonPath('data.status', 'pending');
 
