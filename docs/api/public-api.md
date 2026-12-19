@@ -64,10 +64,9 @@ The admin settings API uses `GET /api/v1/admin/settings` and `PUT /api/v1/admin/
 {
   "settings": {
     "public.site_name": "یافاطمه",
-    "public.contact_email": "info@example.org",
-    "private.integration_token": "server-only-value"
+    "public.contact_email": "info@example.org"
   }
 }
 ```
 
-Only keys prefixed with `public.` are returned by `GET /api/v1/public/settings`. Store secrets under a non-public prefix. The API does not define a fixed list of setting keys; the frontend and project configuration should agree on the public keys it consumes.
+Only keys prefixed with `public.` are returned by `GET /api/v1/public/settings`. This admin API accepts only `public.*` keys and returns only public settings. Do not store secrets in the CMS settings table; keep credentials and integration tokens in server environment configuration or a dedicated secret manager. The frontend and project configuration should agree on the public keys it consumes.
