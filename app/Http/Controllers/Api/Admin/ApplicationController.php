@@ -257,7 +257,7 @@ final class ApplicationController extends Controller
 
     private function isValidDownloadUrl(string $store, string $url): bool
     {
-        if (preg_match('/[\\x00-\\x1F\\x7F]/', $url) === 1 || str_contains($url, '\\\\')) {
+        if (preg_match('/[\\x00-\\x1F\\x7F]/', $url) === 1 || str_contains($url, '\\')) {
             return false;
         }
 
