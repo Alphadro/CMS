@@ -94,14 +94,19 @@ final class MediaController extends Controller
             return response()->json(['message' => 'The file could not be stored.'], 500);
         }
 
-        $media = Media::query()->create([
-            'disk' => $disk,
-            'path' => $path,
-            'original_name' => $file->getClientOriginalName(),
-            'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
-            'size' => $file->getSize(),
-            'uploaded_by' => $request->user()->getKey(),
-        ]);
+        try {
+            $media = Media::query()->create([
+                'disk' => $disk,
+                'path' => $path,
+                'original_name' => $file->getClientOriginalName(),
+                'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
+                'size' => $file->getSize(),
+                'uploaded_by' => $request->user()->getKey(),
+            ]);
+        } catch (\\Throwable $exception) {
+            Storage::disk($disk)->delete($path);
+            throw $exception;
+        }
 
         return response()->json(['data' => $this->mediaData($media)], 201);
     }
