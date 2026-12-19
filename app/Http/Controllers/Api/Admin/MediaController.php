@@ -141,7 +141,7 @@ final class MediaController extends Controller
 
         if ($result === 'attached') {
             return response()->json([
-                'message' => 'This media item is attached to content and cannot be deleted.',
+                'message' => 'This media item is referenced by content or site settings and cannot be deleted.',
             ], 409);
         }
 
