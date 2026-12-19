@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Public;
 
 use App\Models\Application;
+use App\Models\ApplicationReport;
 use App\Models\Category;
 use App\Models\Content;
 use App\Models\ContentTranslation;
@@ -70,6 +71,32 @@ final class PublicContentController extends Controller
         $data = $this->applicationData($application);
         $data['related_applications'] = $this->relatedApplications($application, $locale);
         return response()->json(['data' => $data]);
+    }
+
+    public function submitApplicationReport(string $slug, Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'locale' => ['required', 'string', 'max:12'],
+            'type' => ['required', Rule::in(['error', 'suggestion'])],
+            'name' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'email' => ['sometimes', 'nullable', 'email', 'max:255'],
+            'message' => ['required', 'string', 'min:10', 'max:5000'],
+        ]);
+
+        $translation = $this->publishedTranslation('application', $slug, $data['locale']);
+        $application = Application::query()->where('content_id', $translation->content_id)->firstOrFail();
+        $report = $application->reports()->create([
+            'type' => $data['type'],
+            'name' => $data['name'] ?? null,
+            'email' => $data['email'] ?? null,
+            'message' => $data['message'],
+            'status' => 'pending',
+        ]);
+
+        return response()->json([
+            'data' => ['id' => $report->getKey(), 'status' => 'received'],
+            'message' => 'گزارش شما ثبت شد. از اطلاع‌رسانی شما سپاسگزاریم.',
+        ], 201);
     }
 
     public function audioVideo(Request $request): JsonResponse
