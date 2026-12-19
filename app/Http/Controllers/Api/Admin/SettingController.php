@@ -37,12 +37,14 @@ final class SettingController extends Controller
                     ]);
                 }
 
-                if ($key === 'public.logo_media_id' && $value !== null
-                    && (! is_numeric($value) || (int) $value < 1
-                        || ! Media::query()->where('mime_type', 'like', 'image/%')->whereKey((int) $value)->exists())) {
-                    throw ValidationException::withMessages([
-                        "settings.{$key}" => ['The site logo must reference an existing image in the media library.'],
-                    ]);
+                if ($key === 'public.logo_media_id' && $value !== null) {
+                    $logoId = filter_var($value, FILTER_VALIDATE_INT);
+                    if ($logoId === false || $logoId < 1
+                        || ! Media::query()->where('mime_type', 'like', 'image/%')->whereKey($logoId)->exists()) {
+                        throw ValidationException::withMessages([
+                            "settings.{$key}" => ['The site logo must reference an existing image in the media library.'],
+                        ]);
+                    }
                 }
 
                 if (! is_null($value) && ! is_scalar($value)) {
