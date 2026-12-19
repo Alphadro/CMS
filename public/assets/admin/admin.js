@@ -84,7 +84,7 @@ const configs = {
     'application-reports': {
         title: 'گزارش‌ها و پیشنهادهای کاربران',
         endpoint: '/api/v1/admin/application-reports',
-        columns: ['application_title', 'type', 'name', 'email', 'message', 'status', 'created_at'],
+        columns: ['application_title', 'locale', 'type', 'name', 'email', 'message', 'status', 'created_at'],
         fields: [
             ['status', 'وضعیت رسیدگی', 'select', 'pending|resolved|dismissed'],
             ['admin_note', 'یادداشت مدیر', 'textarea']
