@@ -137,6 +137,10 @@
             } catch (_) {
                 // Keep the built-in navigation when the optional menu endpoint is unavailable.
             }
+            const logoUrl = safeUrl(settings.logo_url);
+            if (logoUrl) document.querySelectorAll('.brand-mark').forEach(node => {
+                node.innerHTML = '<img src="'+esc(logoUrl)+'" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:inherit">';
+            });
             const siteName = settings.site_name;
             if (siteName) {
                 $('site-name').textContent = siteName;
