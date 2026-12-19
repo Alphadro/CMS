@@ -156,7 +156,7 @@ final class MenuController extends Controller
             'id' => $menu->getKey(),
             'name' => $menu->name,
             'locale' => $menu->locale,
-            'items' => $menu->items->map(fn (MenuItem $item) => [
+            'items' => $menu->items->sortBy('id')->map(fn (MenuItem $item) => [
                 'id' => $item->getKey(),
                 'parent_id' => $item->parent_id,
                 'label' => $item->label,
