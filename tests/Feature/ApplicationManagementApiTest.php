@@ -91,6 +91,50 @@ final class ApplicationManagementApiTest extends TestCase
             ->assertJsonPath('data.0.id', $published->json('data.id'));
     }
 
+    public function test_application_can_add_localized_details_and_clear_nullable_metrics(): void
+    {
+        $author = $this->userWithRole(UserRole::Author);
+
+        $created = $this->actingAs($author)->postJson('/api/v1/admin/applications', [
+            'locale' => 'fa',
+            'title' => 'اپلیکیشن چندزبانه',
+            'slug' => 'localized-app',
+            'description' => 'توضیح فارسی',
+            'prayer_text' => 'متن فارسی',
+            'technical_info' => ['minimum_os' => 'Android 10'],
+            'installation_count' => 1200,
+            'total_votes' => 50,
+            'average_rating' => 4.7,
+        ])->assertCreated()
+            ->assertJsonPath('data.application_translations.0.technical_info.minimum_os', 'Android 10');
+
+        $id = $created->json('data.id');
+
+        $this->actingAs($author)->patchJson('/api/v1/admin/applications/'.$id, [
+            'locale' => 'en',
+            'title' => 'Multilingual application',
+            'slug' => 'localized-app-en',
+            'description' => 'English description',
+            'prayer_text' => 'English prayer',
+            'technical_info' => ['minimum_os' => 'iOS 16'],
+            'installation_count' => null,
+            'total_votes' => null,
+            'average_rating' => null,
+        ])->assertOk()
+            ->assertJsonFragment(['locale' => 'en'])
+            ->assertJsonFragment(['description' => 'English description']);
+
+        $this->assertDatabaseHas('content_translations', [
+            'slug' => 'localized-app-en', 'locale' => 'en', 'status' => 'draft',
+        ]);
+        $this->assertDatabaseHas('application_translations', [
+            'application_id' => $id, 'locale' => 'en', 'prayer_text' => 'English prayer',
+        ]);
+        $this->assertDatabaseHas('applications', [
+            'id' => $id, 'installation_count' => null, 'total_votes' => null, 'average_rating' => null,
+        ]);
+    }
+
     public function test_application_endpoints_require_authentication_and_active_content_editor(): void
     {
         $this->getJson('/api/v1/admin/applications')->assertUnauthorized();
