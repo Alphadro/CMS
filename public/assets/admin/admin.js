@@ -313,7 +313,7 @@ function downloadRow(download = {}) {
         + '<label>فروشگاه / نوع دریافت<select name="download_store">' + stores.map(value => '<option value="'+value+'" '+(download.store===value?'selected':'')+'>'+value+'</option>').join('') + '</select></label>'
         + '<label>سکو<select name="download_platform"><option value="">نامشخص</option>' + platforms.map(value => '<option value="'+value+'" '+(download.platform===value?'selected':'')+'>'+value+'</option>').join('') + '</select></label>'
         + '<label>عنوان دکمه<input name="download_label" maxlength="120" value="'+escapeHtml(download.label || '')+'" placeholder="دانلود نسخه اندروید"></label>'
-        + '<label>نشانی دریافت<input name="download_url" type="url" required maxlength="2048" value="'+escapeHtml(download.url || '')+'" placeholder="https://..."></label>'
+        + '<label>نشانی دریافت<input name="download_url" type="text" required maxlength="2048" value="'+escapeHtml(download.url || '')+'" placeholder="https://... یا /downloads/app.apk"></label>'
         + '<label>وضعیت<select name="download_active"><option value="1" '+(download.is_active===false?'':'selected')+'>فعال</option><option value="0" '+(download.is_active===false?'selected':'')+'>غیرفعال</option></select></label>'
         + '<div class="toolbar"><button type="button" class="danger download-remove">حذف لینک</button></div>'
         + '</div></div>';
