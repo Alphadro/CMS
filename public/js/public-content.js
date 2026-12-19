@@ -84,6 +84,40 @@
         html += '</dl></section>';
         if (item.description) html += '<section class="detail-extra"><h2>معرفی اپلیکیشن</h2><div>'+cleanHtml(item.description)+'</div></section>';
         if (item.average_rating !== null && item.average_rating !== undefined) html += '<p class="application-rating">امتیاز کاربران: <strong>'+esc(Number(item.average_rating).toFixed(1))+'</strong> از ۵ · '+esc(item.total_votes || 0)+' رأی</p>';
+        if (Array.isArray(item.store_ratings) && item.store_ratings.length) {
+            html += '<section class="detail-extra"><h2>امتیاز در فروشگاه‌ها</h2><div class="store-ratings-list">'
+                + item.store_ratings.map(rating => {
+                    const source = safeUrl(rating.source_url);
+                    const label = ({google_play:'Google Play',app_store:'App Store',cafe_bazaar:'کافه‌بازار',direct:'دانلود مستقیم',official:'وب‌سایت رسمی'})[rating.store] || rating.store;
+                    return '<article><strong>'+esc(label)+'</strong><span>'+esc(Number(rating.rating).toFixed(1))+' از ۵</span>'
+                        +(rating.total_votes !== null ? '<small>'+esc(rating.total_votes)+' رأی</small>' : '')
+                        +(source ? '<a href="'+esc(source)+'" target="_blank" rel="noopener noreferrer">منبع</a>' : '')+'</article>';
+                }).join('') + '</div></section>';
+        }
+        if (Array.isArray(item.experiences) && item.experiences.length) {
+            html += '<section class="detail-extra"><h2>تجربه کاربران</h2><div class="application-experiences">'
+                + item.experiences.map(experience => '<article><header><strong>'+esc(experience.display_name)+'</strong>'
+                    +(experience.rating !== null ? '<span>'+esc(Number(experience.rating).toFixed(1))+' از ۵</span>' : '')
+                    +(experience.source_store ? '<small>'+esc(experience.source_store)+'</small>' : '')
+                    +'</header><p>'+esc(experience.body)+'</p></article>').join('') + '</div></section>';
+        }
+        if (Array.isArray(item.faqs) && item.faqs.length) {
+            html += '<section class="detail-extra"><h2>پرسش‌های متداول</h2><div class="application-faqs">'
+                + item.faqs.map(faq => '<details><summary>'+esc(faq.question)+'</summary><div>'+cleanHtml(faq.answer)+'</div></details>').join('')
+                + '</div></section>';
+        }
+        if (Array.isArray(item.updates) && item.updates.length) {
+            html += '<section class="detail-extra"><h2>تاریخچه به‌روزرسانی</h2><div class="application-updates">'
+                + item.updates.map(update => '<article><div><strong>'+esc(update.title)+'</strong><span>'+esc(update.version)+(update.platform?' · '+esc(update.platform):'')+'</span>'
+                    +(update.released_at?'<time>'+esc(update.released_at)+'</time>':'')+'</div><section>'+cleanHtml(update.body)+'</section></article>').join('')
+                + '</div></section>';
+        }
+        html += '<section class="detail-extra application-report-section"><h2>گزارش خطا یا ارسال پیشنهاد</h2>'
+            + '<form id="application-report-form"><label>نوع پیام<select name="type"><option value="error">گزارش خطا</option><option value="suggestion">پیشنهاد</option></select></label>'
+            + '<label>نام یا نام مستعار<input name="name" maxlength="120"></label>'
+            + '<label>ایمیل (اختیاری)<input name="email" type="email" maxlength="255"></label>'
+            + '<label>شرح پیام<textarea name="message" required minlength="10" maxlength="5000" rows="4"></textarea></label>'
+            + '<button type="submit">ارسال پیام</button></form><p id="application-report-feedback" role="status" aria-live="polite"></p></section>';
         if (Array.isArray(item.screenshots) && item.screenshots.length) html += '<section class="detail-gallery"><h2>تصاویر برنامه</h2><div class="detail-gallery-grid">'+item.screenshots.map(x=>{const u=safeUrl(x.url);return u?'<img src="'+esc(u)+'" alt="تصویر برنامه" loading="lazy">':'';}).join('')+'</div></section>';
         if (item.prayer_text) html += '<section class="detail-extra"><h2>متن دعا</h2><div>'+cleanHtml(item.prayer_text)+'</div></section>';
         if (item.prayer_pdfs?.length) html += '<section class="detail-extra"><h2>دریافت فایل‌ها</h2>'+item.prayer_pdfs.map(x=>{const u=safeUrl(x.url);return u?'<a class="button button-outline" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.original_name || 'دریافت فایل PDF')+'</a>':'';}).join(' ')+'</section>';
@@ -108,6 +142,32 @@
         if (!items.length) return '';
         return '<section class="detail-extra"><h2>صوت و تصویر مرتبط با این اپلیکیشن</h2><div class="related-media-list">'+items.map(item=>{const url=safeUrl(item.media?.url);const player=url && item.type==='audio'?'<audio controls preload="none" src="'+esc(url)+'"></audio>':url && item.type==='video'?'<video controls preload="none" src="'+esc(url)+'"></video>':'';return '<article><h3>'+esc(item.title || '')+'</h3>'+player+'</article>';}).join('')+'</div></section>';
     };
+    function bindApplicationReportForm(detail, slug) {
+        const form = detail.querySelector('#application-report-form');
+        if (!form) return;
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const feedback = detail.querySelector('#application-report-feedback');
+            const button = form.querySelector('button[type="submit"]');
+            button.disabled = true;
+            const data = Object.fromEntries(new FormData(form).entries());
+            data.locale = locale;
+            try {
+                const result = await request('/applications/'+encodeURIComponent(slug)+'/reports', {
+                    method:'POST',
+                    headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify(data)
+                });
+                feedback.textContent = result.message || 'پیام شما ثبت شد.';
+                form.reset();
+            } catch (error) {
+                feedback.textContent = error.message || 'ارسال پیام انجام نشد. لطفاً دوباره تلاش کنید.';
+            } finally {
+                button.disabled = false;
+            }
+        });
+    }
+
     async function loadSiteSettings() {
         try {
             const response = await fetch(API + '/settings', {headers:{Accept:'application/json'}});
@@ -248,6 +308,7 @@
                 : (item.body || item.description || item.excerpt || '');
             detail.innerHTML = renderMedia(item) + '<div class="detail-meta">'+esc(current.title)+'</div><div class="detail-body">'+cleanHtml(body)+'</div>' + (current.kind === 'application' ? renderApplicationExtras(item) : '');
             if (current.kind === 'application') {
+                bindApplicationReportForm(detail, slug);
                 fetch(API+'/applications/'+encodeURIComponent(slug)+'/views?locale='+locale,{method:'POST',headers:{Accept:'application/json'}}).catch(()=>{});
                 try {
                     const related = await request('/applications/'+encodeURIComponent(slug)+'/content?locale='+locale+'&per_page=12');
