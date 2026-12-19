@@ -16,7 +16,7 @@ Lists return `{"data": [...], "meta": {"current_page", "last_page", "per_page", 
 | `GET /audio-video/{slug}` | `locale` | One audio or video item. |
 | `GET /categories` | `locale`, `scope` = `content` / `application` / `audio` / `video` | Not paginated. |
 | `GET /menus/{name}/{locale}` | Menu name and locale in the path | Returns the ordered menu items, including `parent_id` for nesting. |
-| `GET /settings` | — | Returns only settings whose keys start with `public.`; the prefix is removed in the response. Private settings are never exposed. |
+| `GET /settings` | — | Returns only settings whose keys start with `public.`; the prefix is removed in the response. Private settings are never exposed. If `public.logo_media_id` references an image in the media library, the response also includes a derived `logo_url`. |
 
 ## Application fields
 
