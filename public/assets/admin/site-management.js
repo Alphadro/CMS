@@ -142,6 +142,14 @@
             + '</div>';
         $('menu-items').appendChild(row);
         row.querySelector('[name="label"]').addEventListener('input', refreshParents);
+        const urlInput = row.querySelector('[name="url"]');
+        const contentSelect = row.querySelector('[name="content_translation_id"]');
+        urlInput.addEventListener('input', () => {
+            if (urlInput.value.trim()) contentSelect.value = '';
+        });
+        contentSelect.addEventListener('change', () => {
+            if (contentSelect.value) urlInput.value = '';
+        });
         row.querySelector('.menu-item-remove').addEventListener('click', () => {
             row.remove();
             refreshParents();
