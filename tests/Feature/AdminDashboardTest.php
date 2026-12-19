@@ -70,7 +70,7 @@ final class AdminDashboardTest extends TestCase
 
         $this->actingAs($author)->get('/admin/application-reports')
             ->assertOk()
-            ->assertSee('گزارش‌ها و پیشنهادهای کاربران')
+            ->assertSee('گزارش‌ها و پیشنهادها')
             ->assertSee('assets/admin/admin.js');
     }
 
