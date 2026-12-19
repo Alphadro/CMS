@@ -49,6 +49,10 @@ final class PublicContentController extends Controller
                 'content.categories' => fn ($q) => $q->where('is_active', true),
                 'content.categories.translations' => fn ($q) => $q->where('locale', $filters['locale']),
                 'translations' => fn ($q) => $q->where('locale', $filters['locale']),
+                'translations.experiences' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
+                'translations.faqs' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
+                'translations.updates' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
+                'storeRatings',
                 'downloads' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
             ]);
         $this->orderApplications($query, $sort, $filters['locale']);
@@ -66,6 +70,10 @@ final class PublicContentController extends Controller
                 'content.categories' => fn ($q) => $q->where('is_active', true),
                 'content.categories.translations' => fn ($q) => $q->where('locale', $locale),
                 'translations' => fn ($q) => $q->where('locale', $locale),
+                'translations.experiences' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
+                'translations.faqs' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
+                'translations.updates' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
+                'storeRatings',
                 'downloads' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
             ])->firstOrFail();
         $data = $this->applicationData($application);
@@ -363,6 +371,21 @@ final class PublicContentController extends Controller
             'total_votes' => $application->total_votes, 'average_rating' => $application->average_rating,
             'description' => $details?->description, 'prayer_text' => $details?->prayer_text,
             'privacy_policy' => $details?->privacy_policy, 'technical_info' => $details?->technical_info,
+            'store_ratings' => $application->storeRatings->map(fn ($rating) => [
+                'store' => $rating->store, 'rating' => $rating->rating,
+                'total_votes' => $rating->total_votes, 'source_url' => $rating->source_url,
+            ])->values(),
+            'experiences' => $details?->experiences->map(fn ($item) => [
+                'display_name' => $item->display_name, 'source_store' => $item->source_store,
+                'rating' => $item->rating, 'body' => $item->body,
+            ])->values() ?? [],
+            'faqs' => $details?->faqs->map(fn ($item) => [
+                'question' => $item->question, 'answer' => $item->answer,
+            ])->values() ?? [],
+            'updates' => $details?->updates->map(fn ($item) => [
+                'version' => $item->version, 'platform' => $item->platform, 'title' => $item->title,
+                'body' => $item->body, 'released_at' => $item->released_at?->toDateString(),
+            ])->values() ?? [],
             'categories' => $application->content->categories
                 ->map(fn (Category $category) => $this->categoryData($category, $translation?->locale ?? ''))->values(),
             'icon' => $byRole('icon')->first(), 'screenshots' => $byRole('screenshot'),
