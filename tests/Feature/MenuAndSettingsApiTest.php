@@ -69,6 +69,59 @@ final class MenuAndSettingsApiTest extends TestCase
             ->assertJsonMissing(['integration_token' => 'do-not-expose']);
     }
 
+
+    public function test_public_menu_resolves_published_content_links_and_keeps_nested_items(): void
+    {
+        $editor = $this->editor();
+        $page = Content::query()->create(['type' => 'page', 'author_id' => $editor->getKey()]);
+        $translation = $page->translations()->create([
+            'locale' => 'fa', 'title' => 'درباره ما', 'slug' => 'about-us',
+            'status' => 'published', 'published_at' => now(),
+        ]);
+
+        $menu = $this->actingAs($editor)->postJson('/api/v1/admin/menus', [
+            'name' => 'main', 'locale' => 'fa',
+            'items' => [
+                ['label' => 'درباره ما', 'content_translation_id' => $translation->getKey()],
+                ['label' => 'زیرصفحه', 'url' => '/sub-page', 'parent_index' => 0],
+            ],
+        ])->assertCreated();
+
+        $this->getJson('/api/v1/public/menus/main/fa')
+            ->assertOk()
+            ->assertJsonPath('data.items.0.url', '/pages/about-us')
+            ->assertJsonPath('data.items.0.children.0.label', 'زیرصفحه');
+    }
+
+    public function test_public_menu_hides_unpublished_link_and_its_children(): void
+    {
+        $editor = $this->editor();
+        $page = Content::query()->create(['type' => 'page', 'author_id' => $editor->getKey()]);
+        $translation = $page->translations()->create([
+            'locale' => 'fa', 'title' => 'پیش‌نویس', 'slug' => 'draft-page', 'status' => 'draft',
+        ]);
+
+        $this->actingAs($editor)->postJson('/api/v1/admin/menus', [
+            'name' => 'footer', 'locale' => 'fa',
+            'items' => [
+                ['label' => 'صفحه پیش‌نویس', 'content_translation_id' => $translation->getKey()],
+                ['label' => 'فرزند', 'url' => '/child', 'parent_index' => 0],
+            ],
+        ])->assertCreated();
+
+        $this->getJson('/api/v1/public/menus/footer/fa')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.items');
+    }
+
+    public function test_menu_rejects_unsafe_javascript_urls(): void
+    {
+        $this->actingAs($this->editor())->postJson('/api/v1/admin/menus', [
+            'name' => 'unsafe', 'locale' => 'fa',
+            'items' => [['label' => 'لینک ناامن', 'url' => 'javascript:alert(1)']],
+        ])->assertUnprocessable()->assertJsonValidationErrors('items.0.url');
+    }
+
     private function editor(): User
     {
         $user = User::query()->create([
