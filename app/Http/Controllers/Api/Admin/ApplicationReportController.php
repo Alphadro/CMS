@@ -38,6 +38,15 @@ final class ApplicationReportController extends Controller
         ]);
     }
 
+    public function show(int $id): JsonResponse
+    {
+        $report = ApplicationReport::query()
+            ->with(['application.content.translations'])
+            ->findOrFail($id);
+
+        return response()->json(['data' => $this->reportData($report)]);
+    }
+
     public function update(Request $request, int $id): JsonResponse
     {
         $data = $request->validate([
