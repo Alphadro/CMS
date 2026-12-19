@@ -34,7 +34,7 @@ This document describes the first application-catalog slice for the Ya Fatemeh M
 
 - Store rating synchronization, verified install analytics, and automatic third-party review ingestion.
 - User-facing review, FAQ, update-history, and issue-report workflows. These require their own moderation, validation, and publication decisions and should be added as separate slices when their frontend/API acceptance criteria are implemented.
-- Application API controllers and admin UI. The current commit adds the persistence model and relationships only; it does not claim end-to-end feature completion.
+- The core application API and admin UI for profile metadata, localized descriptions/prayer text, downloads, categories, and media are implemented. Curated store-specific ratings, user experiences/reviews, FAQs, update history, and public issue/suggestion submissions remain separate acceptance slices and are not implemented by the current core module.
 
 ## Integrity rules to enforce in application services
 
