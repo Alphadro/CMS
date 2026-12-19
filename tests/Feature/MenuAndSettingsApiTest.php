@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Models\Content;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -57,12 +58,21 @@ final class MenuAndSettingsApiTest extends TestCase
 
     public function test_settings_are_admin_managed_and_only_public_prefixed_values_are_exposed(): void
     {
-        $this->actingAs($this->editor())->putJson('/api/v1/admin/settings', [
-            'settings' => [
-                'public.site_name' => 'یافاطمه',
-                'private.integration_token' => 'do-not-expose',
-            ],
+        $editor = $this->editor();
+        $this->actingAs($editor)->putJson('/api/v1/admin/settings', [
+            'settings' => ['public.site_name' => 'یافاطمه'],
         ])->assertOk()->assertJsonFragment(['public.site_name' => 'یافاطمه']);
+
+        Setting::query()->create(['key' => 'private.integration_token', 'value' => 'do-not-expose']);
+
+        $this->actingAs($editor)->getJson('/api/v1/admin/settings')
+            ->assertOk()
+            ->assertJsonPath('data.public.site_name', 'یافاطمه')
+            ->assertJsonMissing(['private.integration_token' => 'do-not-expose']);
+
+        $this->actingAs($editor)->putJson('/api/v1/admin/settings', [
+            'settings' => ['private.integration_token' => 'new-secret'],
+        ])->assertUnprocessable();
 
         $this->getJson('/api/v1/public/settings')
             ->assertOk()
