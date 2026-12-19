@@ -30,11 +30,23 @@ This document describes the first application-catalog slice for the Ya Fatemeh M
 | Version / package / platforms | `applications` |
 | Installation count / total votes / aggregate rating | `applications` nullable aggregate fields |
 
+## CMS-managed application detail sections
+
+The Azar MVP must store and edit the content required by the application detail frontend. These are curated CMS records, not an automated third-party ingestion system.
+
+- `application_store_ratings`: one rating per application/store, including score, vote count, source URL, and display order.
+- `application_experiences`: localized user experiences/reviews with display name or pseudonym, optional rating, source store, active state, and order.
+- `application_faqs`: localized question/answer entries with active state and order.
+- `application_updates`: localized version history with platform, title, body, release date, active state, and order.
+- `application_reports`: public error/suggestion submissions linked to an application and locale, with a minimal pending/resolved/dismissed review state.
+
+Admin application create/update accepts these arrays. When an array is present it replaces that section; when absent the existing section is left unchanged. Public application detail responses include only active localized experiences, FAQs, and updates. Store ratings are application-wide. Public reports are rate-limited and are not exposed by public read APIs; content editors review them through the admin report endpoint.
+
 ## Deliberate non-goals in this slice
 
 - Store rating synchronization, verified install analytics, and automatic third-party review ingestion.
-- User-facing review, FAQ, update-history, and issue-report workflows. These require their own moderation, validation, and publication decisions and should be added as separate slices when their frontend/API acceptance criteria are implemented.
-- The core application API and admin UI for profile metadata, localized descriptions/prayer text, downloads, categories, and media are implemented. Curated store-specific ratings, user experiences/reviews, FAQs, update history, and public issue/suggestion submissions remain separate acceptance slices and are not implemented by the current core module.
+- A full moderation suite, automated spam detection, and analytics platform. The MVP provides a rate-limited submission form and basic report status/note handling only.
+- Automated synchronization with external stores or user account/reputation systems.
 
 ## Integrity rules to enforce in application services
 
