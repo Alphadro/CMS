@@ -227,7 +227,7 @@ final class ApplicationController extends Controller
             'downloads.*.store' => ['required_with:downloads', 'string', 'max:32'],
             'downloads.*.platform' => ['nullable', 'string', 'max:32'],
             'downloads.*.label' => ['nullable', 'string', 'max:120'],
-            'downloads.*.url' => ['required_with:downloads', 'url', 'max:2048'],
+            'downloads.*.url' => ['required_with:downloads', 'string', 'max:2048'],
             'downloads.*.position' => ['sometimes', 'integer', 'min:0'],
             'downloads.*.is_active' => ['sometimes', 'boolean'],
             'category_ids' => ['sometimes', 'array'],
@@ -240,11 +240,36 @@ final class ApplicationController extends Controller
 
         $data = $request->validate($rules);
 
+        foreach ($data['downloads'] ?? [] as $index => $download) {
+            if (! $this->isValidDownloadUrl($download['store'], $download['url'])) {
+                throw ValidationException::withMessages([
+                    "downloads.{$index}.url" => ['External store links must use HTTPS. Direct downloads may also use a safe site-relative path.'],
+                ]);
+            }
+        }
+
         if (array_key_exists('media', $data)) {
             $this->assertMediaMatchesRoles($data['media']);
         }
 
         return $data;
+    }
+
+    private function isValidDownloadUrl(string $store, string $url): bool
+    {
+        if (preg_match('/[\\x00-\\x1F\\x7F]/', $url) === 1 || str_contains($url, '\\\\')) {
+            return false;
+        }
+
+        if ($store === 'direct' && str_starts_with($url, '/') && ! str_starts_with($url, '//')) {
+            return true;
+        }
+
+        $parts = parse_url($url);
+
+        return is_array($parts)
+            && strtolower((string) ($parts['scheme'] ?? '')) === 'https'
+            && ! empty($parts['host']);
     }
 
     private function applicationAttributes(array $data): array
