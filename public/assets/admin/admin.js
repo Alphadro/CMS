@@ -81,6 +81,15 @@ const configs = {
             ['status', 'وضعیت', 'select', 'draft|published']
         ]
     },
+    'application-reports': {
+        title: 'گزارش‌ها و پیشنهادهای کاربران',
+        endpoint: '/api/v1/admin/application-reports',
+        columns: ['application_title', 'type', 'name', 'email', 'message', 'status', 'created_at'],
+        fields: [
+            ['status', 'وضعیت رسیدگی', 'select', 'pending|resolved|dismissed'],
+            ['admin_note', 'یادداشت مدیر', 'textarea']
+        ]
+    },
     categories: {
         title: 'مدیریت دسته‌بندی‌ها',
         endpoint: '/api/v1/admin/categories',
@@ -114,6 +123,10 @@ let activeLocale = 'fa';
 
 $('module-title').textContent = cfg.title;
 $('module-description').textContent = 'فهرست، جست‌وجو و مدیریت ' + cfg.title;
+if (moduleName === 'application-reports') {
+    $('status-filter').innerHTML = '<option value="">همه وضعیت‌ها</option><option value="pending">در انتظار رسیدگی</option><option value="resolved">رسیدگی‌شده</option><option value="dismissed">ردشده</option>';
+    $('status-filter').parentElement.querySelector('span').textContent = 'وضعیت رسیدگی';
+}
 
 function notify(message, success) {
     const el = $('notice');
@@ -133,6 +146,7 @@ function selectedTranslation(item, key) {
 }
 
 function valueFor(item, key) {
+    if (key === 'status' && moduleName === 'application-reports') return item.status ?? '';
     if (key === 'title' || key === 'name' || key === 'slug' || key === 'status'
         || key === 'excerpt' || key === 'body' || key === 'seo_title' || key === 'seo_description'
         || (key === 'description' && moduleName === 'audio-video')) {
@@ -189,7 +203,7 @@ async function load() {
     $('table-body').innerHTML = '<tr><td>در حال بارگذاری...</td></tr>';
     try {
         const params = new URLSearchParams({ per_page: '20', page: String(currentPage) });
-        if (['pages', 'applications', 'audio-video'].includes(moduleName) && $('status-filter').value) params.set('status', $('status-filter').value);
+        if (['pages', 'applications', 'audio-video', 'application-reports'].includes(moduleName) && $('status-filter').value) params.set('status', $('status-filter').value);
         if (moduleName !== 'media') params.set('locale', 'fa');
         const result = await request(cfg.endpoint + '?' + params);
         items = result.data || [];
@@ -231,7 +245,7 @@ function render() {
     const columns = cfg.columns;
     $('table-head').innerHTML = '<tr>' + columns.map(column => '<th>' + escapeHtml(column) + '</th>').join('')
         + '<th>عملیات</th></tr>';
-    $('status-filter').hidden = !['pages', 'applications', 'audio-video'].includes(moduleName);
+    $('status-filter').hidden = !['pages', 'applications', 'audio-video', 'application-reports'].includes(moduleName);
     const term = $('search').value.toLocaleLowerCase();
     const filtered = items.filter(item => columns.some(column =>
         String(valueFor(item, column)).toLocaleLowerCase().includes(term)));
@@ -239,7 +253,7 @@ function render() {
         ? filtered.map(item => '<tr>' + columns.map(column =>
             '<td>' + (moduleName === 'media' && column === 'original_name' ? mediaPreview(item) + '<div>' + escapeHtml(valueFor(item, column)) + '</div>' : moduleName === 'media' && column === 'size' ? escapeHtml(formatBytes(item.size)) : escapeHtml(valueFor(item, column))) + '</td>').join('')
             + '<td>' + (moduleName === 'media' ? '' : '<button class="secondary edit" data-id="' + item.id + '">ویرایش</button> ')
-            + '<button class="danger delete" data-id="' + item.id + '">حذف</button></td></tr>').join('')
+            + (moduleName === 'application-reports' ? '' : '<button class="danger delete" data-id="' + item.id + '">حذف</button>') + '</td></tr>').join('')
         : '<tr><td colspan="' + (columns.length + 1) + '">موردی یافت نشد.</td></tr>';
     const pagination = $('pagination');
     if (pagination) {
@@ -634,7 +648,7 @@ $('item-form').addEventListener('submit', async event => {
             options = { method: 'POST', body };
         } else {
             options = {
-                method: editing ? 'PUT' : 'POST',
+                method: editing ? (moduleName === 'application-reports' ? 'PATCH' : 'PUT') : 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data)
             };
