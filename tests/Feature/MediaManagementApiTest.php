@@ -94,7 +94,7 @@ final class MediaManagementApiTest extends TestCase
 
         $this->actingAs($author)->deleteJson('/api/v1/admin/media/'.$media->id)
             ->assertStatus(409)
-            ->assertJsonPath('message', 'This media item is attached to content and cannot be deleted.');
+            ->assertJsonPath('message', 'This media item is referenced by content or site settings and cannot be deleted.');
 
         Storage::disk('public')->assertExists($media->path);
         $this->assertDatabaseHas('media', ['id' => $media->id]);
