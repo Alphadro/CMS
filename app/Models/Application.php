@@ -43,4 +43,14 @@ class Application extends Model
     {
         return $this->hasMany(ApplicationDownload::class)->orderBy('position');
     }
+
+    public function storeRatings(): HasMany
+    {
+        return $this->hasMany(ApplicationStoreRating::class)->orderBy('position');
+    }
+
+    public function reports(): HasMany
+    {
+        return $this->hasMany(ApplicationReport::class)->latest();
+    }
 }
