@@ -151,6 +151,16 @@
             if (contentSelect.value) urlInput.value = '';
         });
         row.querySelector('.menu-item-remove').addEventListener('click', () => {
+            const rows = itemRows();
+            const removedIndex = rows.indexOf(row);
+            rows.forEach(candidate => {
+                if (candidate === row) return;
+                const parentSelect = candidate.querySelector('[name="parent_index"]');
+                if (!parentSelect || parentSelect.value === '') return;
+                const parentIndex = Number(parentSelect.value);
+                if (parentIndex === removedIndex) parentSelect.value = '';
+                else if (parentIndex > removedIndex) parentSelect.value = String(parentIndex - 1);
+            });
             row.remove();
             refreshParents();
         });
