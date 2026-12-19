@@ -135,6 +135,27 @@ final class ApplicationManagementApiTest extends TestCase
         ]);
     }
 
+    public function test_external_download_links_require_https_but_direct_downloads_may_use_site_paths(): void
+    {
+        $author = $this->userWithRole(UserRole::Author);
+
+        $this->actingAs($author)->postJson('/api/v1/admin/applications', [
+            'locale' => 'fa', 'title' => 'لینک ناامن', 'slug' => 'unsafe-download',
+            'downloads' => [[
+                'store' => 'google_play',
+                'url' => 'http://play.google.com/store/apps/details?id=org.example.app',
+            ]],
+        ])->assertUnprocessable()->assertJsonValidationErrors('downloads.0.url');
+
+        $this->actingAs($author)->postJson('/api/v1/admin/applications', [
+            'locale' => 'fa', 'title' => 'دانلود مستقیم', 'slug' => 'direct-download',
+            'downloads' => [[
+                'store' => 'direct',
+                'url' => '/downloads/app.apk',
+            ]],
+        ])->assertCreated()->assertJsonPath('data.downloads.0.url', '/downloads/app.apk');
+    }
+
     public function test_application_endpoints_require_authentication_and_active_content_editor(): void
     {
         $this->getJson('/api/v1/admin/applications')->assertUnauthorized();
