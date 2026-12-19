@@ -86,9 +86,11 @@ final class MenuController extends Controller
         ]);
 
         foreach ($data['items'] ?? [] as $index => $item) {
-            if (($item['url'] ?? null) === null && ($item['content_translation_id'] ?? null) === null) {
+            $hasUrl = ($item['url'] ?? null) !== null;
+            $hasContent = ($item['content_translation_id'] ?? null) !== null;
+            if ($hasUrl === $hasContent) {
                 throw ValidationException::withMessages([
-                    "items.{$index}.url" => ['Each menu item must have either a URL or a linked content translation.'],
+                    "items.{$index}.url" => ['Each menu item must have exactly one destination: a URL or a linked content translation.'],
                 ]);
             }
 
@@ -150,13 +152,31 @@ final class MenuController extends Controller
         }
     }
 
+    /**
+     * Flatten the menu in preorder: siblings follow their configured position,
+     * while every parent stays before its children for the admin editor.
+     */
+    private function orderedItems($items, ?int $parentId): array
+    {
+        $siblings = $items->filter(fn (MenuItem $item) => $item->parent_id === $parentId)
+            ->sortBy(fn (MenuItem $item) => [$item->position, $item->getKey()]);
+
+        $ordered = [];
+        foreach ($siblings as $item) {
+            $ordered[] = $item;
+            array_push($ordered, ...$this->orderedItems($items, $item->getKey()));
+        }
+
+        return $ordered;
+    }
+
     private function menuData(Menu $menu): array
     {
         return [
             'id' => $menu->getKey(),
             'name' => $menu->name,
             'locale' => $menu->locale,
-            'items' => $menu->items->sortBy('id')->map(fn (MenuItem $item) => [
+            'items' => collect($this->orderedItems($menu->items, null))->map(fn (MenuItem $item) => [
                 'id' => $item->getKey(),
                 'parent_id' => $item->parent_id,
                 'label' => $item->label,
