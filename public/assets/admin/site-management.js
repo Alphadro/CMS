@@ -78,18 +78,18 @@
         return;
     }
 
-    async function loadContentOptions() {
+    async function loadContentOptions(locale = 'fa') {
         const endpoints = [
-            ['/api/v1/admin/pages?locale=fa&per_page=100', 'صفحه'],
-            ['/api/v1/admin/applications?locale=fa&per_page=100', 'اپلیکیشن'],
-            ['/api/v1/admin/audio-video-content?locale=fa&per_page=100', 'رسانه']
+            ['/api/v1/admin/pages?locale='+encodeURIComponent(locale)+'&per_page=100', 'صفحه'],
+            ['/api/v1/admin/applications?locale='+encodeURIComponent(locale)+'&per_page=100', 'اپلیکیشن'],
+            ['/api/v1/admin/audio-video-content?locale='+encodeURIComponent(locale)+'&per_page=100', 'رسانه']
         ];
         const results = await Promise.allSettled(endpoints.map(([url]) => request(url)));
         contentOptions = [];
         results.forEach((result, index) => {
             if (result.status !== 'fulfilled') return;
             (result.value.data || []).forEach(record => {
-                (record.translations || []).filter(t => t.locale === 'fa').forEach(translation => {
+                (record.translations || []).filter(t => t.locale === locale).forEach(translation => {
                     contentOptions.push({
                         id:translation.id,
                         label:(endpoints[index][1]+' · '+translation.title+' ('+translation.slug+')'),
@@ -157,7 +157,8 @@
 
     async function openMenu(menu = null) {
         try {
-            await loadContentOptions();
+            $('menu-locale').value = menu?.locale || 'fa';
+            await loadContentOptions($('menu-locale').value);
             editingMenu = menu;
             $('menu-editor').hidden = false;
             $('menu-form-title').textContent = menu ? 'ویرایش منو' : 'ایجاد منوی جدید';
@@ -175,6 +176,17 @@
     }
 
     $('menu-create').addEventListener('click', () => openMenu());
+    $('menu-locale').addEventListener('change', async () => {
+        try {
+            await loadContentOptions($('menu-locale').value || 'fa');
+            $('menu-items').querySelectorAll('[name="content_translation_id"]').forEach(select => {
+                const selected = select.value;
+                select.innerHTML = '<option value="">بدون اتصال به محتوا</option>' + contentOptions.map(option =>
+                    '<option value="'+option.id+'" '+(String(option.id)===selected?'selected':'')+'>'+esc(option.label)+'</option>'
+                ).join('');
+            });
+        } catch (error) { notify(error.message); }
+    });
     $('menu-add-item').addEventListener('click', () => addItem());
     $('menu-cancel').addEventListener('click', () => {
         $('menu-editor').hidden = true;
