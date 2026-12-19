@@ -62,8 +62,12 @@
         const applicationAction = current.kind === 'application' ? '<span class="card-action">مشاهده جزئیات و دریافت <span aria-hidden="true">←</span></span>' : current.kind === 'media' ? '<span class="card-action">مشاهده و پخش <span aria-hidden="true">←</span></span>' : '';
         return '<article class="content-card"><a href="'+url+'">'+imageMarkup+'<div class="card-body">'+applicationMeta+'<h2>'+title+'</h2><p>'+description+'</p>'+applicationAction+'</div></a></article>';
     };
-    async function request(url) {
-        const response = await fetch(API + url, {headers:{Accept:'application/json'}});
+    async function request(url, options = {}) {
+        const response = await fetch(API + url, {
+            credentials: 'same-origin',
+            ...options,
+            headers: {Accept:'application/json', ...(options.headers || {})}
+        });
         if (!response.ok) throw new Error('Request failed: '+response.status);
         return response.json();
     }
