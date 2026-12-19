@@ -40,6 +40,16 @@ final class CategoryManagementApiTest extends TestCase
         $this->assertDatabaseMissing('categories', ['id' => $id]);
     }
 
+    public function test_category_rejects_unsupported_scope_values(): void
+    {
+        $this->actingAs($this->user())->postJson('/api/v1/admin/categories', [
+            'locale' => 'fa',
+            'name' => 'حوزه نامعتبر',
+            'slug' => 'invalid-scope',
+            'scope' => 'unknown-module',
+        ])->assertUnprocessable()->assertJsonValidationErrors('scope');
+    }
+
     public function test_category_cannot_be_moved_under_one_of_its_descendants(): void
     {
         $user = $this->user();
