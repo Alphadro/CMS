@@ -75,6 +75,37 @@ final class AudioVideoContentApiTest extends TestCase
         $this->assertDatabaseHas('media', ['id' => $audio->getKey()]);
     }
 
+    public function test_audio_video_filters_apply_status_to_the_requested_locale_translation(): void
+    {
+        $author = $this->userWithRole(UserRole::Author);
+        $content = Content::query()->create([
+            'type' => 'audio',
+            'author_id' => $author->getKey(),
+        ]);
+        $content->translations()->create([
+            'locale' => 'fa',
+            'title' => 'صوت فارسی پیش‌نویس',
+            'slug' => 'fa-draft-audio',
+            'status' => 'draft',
+        ]);
+        $content->translations()->create([
+            'locale' => 'en',
+            'title' => 'Published English audio',
+            'slug' => 'en-published-audio',
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $this->actingAs($author)->getJson('/api/v1/admin/audio-video-content?locale=fa&status=published')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 0);
+
+        $this->actingAs($author)->getJson('/api/v1/admin/audio-video-content?locale=en&status=published')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $content->getKey());
+    }
+
     public function test_media_must_match_audio_or_video_content_type(): void
     {
         $author = $this->userWithRole(UserRole::Author);
