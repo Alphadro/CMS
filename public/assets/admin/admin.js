@@ -124,6 +124,7 @@ let activeLocale = 'fa';
 $('module-title').textContent = cfg.title;
 $('module-description').textContent = 'فهرست، جست‌وجو و مدیریت ' + cfg.title;
 if (moduleName === 'application-reports') {
+    $('create').hidden = true;
     $('status-filter').innerHTML = '<option value="">همه وضعیت‌ها</option><option value="pending">در انتظار رسیدگی</option><option value="resolved">رسیدگی‌شده</option><option value="dismissed">ردشده</option>';
     $('status-filter').parentElement.querySelector('span').textContent = 'وضعیت رسیدگی';
 }
