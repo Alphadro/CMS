@@ -58,11 +58,13 @@ final class ApplicationReportController extends Controller
 
     private function reportData(ApplicationReport $report): array
     {
-        $translation = $report->application?->content?->translations?->first();
+        $translations = $report->application?->content?->translations;
+        $translation = $translations?->firstWhere('locale', $report->locale) ?? $translations?->first();
 
         return [
             'id' => $report->getKey(),
             'application_id' => $report->application_id,
+            'locale' => $report->locale,
             'application_title' => $translation?->title,
             'application_slug' => $translation?->slug,
             'type' => $report->type,
