@@ -42,7 +42,7 @@ const configs = {
             ['installation_count', 'تعداد نصب (در صورت وجود منبع معتبر)', 'number'],
             ['total_votes', 'تعداد رأی‌ها', 'number'],
             ['average_rating', 'میانگین امتیاز (۰ تا ۵)', 'number'],
-            ['downloads_json', 'لینک‌های دانلود (JSON)', 'textarea'],
+            ['downloads', 'لینک‌های دریافت از فروشگاه‌ها و دانلود مستقیم', 'downloads'],
             ['category_ids', 'دسته‌بندی‌ها', 'relation', 'categories'],
             ['icon_id', 'آیکون اپلیکیشن', 'relation', 'media:image'],
             ['screenshot_ids', 'اسکرین‌شات‌ها (چندانتخابی)', 'relation', 'media:image'],
@@ -140,7 +140,7 @@ function valueFor(item, key) {
     if (key === 'cover_image_id') return item.cover_image?.id ?? '';
     if (key === 'media_id') return item.media?.id ?? '';
     if (key === 'category_ids' || key === 'application_ids') return item[key] || [];
-    if (key === 'downloads_json') return JSON.stringify(item.downloads || [], null, 2);
+    if (key === 'downloads') return item.downloads || [];
     if (key === 'technical_info') return JSON.stringify(
         item.application_translations?.find(row => row.locale === ($('fields')?.querySelector('[name="locale"]')?.value || 'fa'))?.technical_info
             ?? item.application_translations?.[0]?.technical_info ?? {}, null, 2);
@@ -309,6 +309,23 @@ function relationOptions(field, currentValue) {
         + (multiple ? '' : '<option value="">— بدون انتخاب —</option>') + options + '</select>';
 }
 
+function downloadRow(download = {}) {
+    const stores = ['google_play','app_store','cafe_bazaar','direct','official','other'];
+    const platforms = ['android','ios','web','all'];
+    return '<div class="card download-row" style="padding:12px;margin:8px 0"><div class="form-grid">'
+        + '<label>فروشگاه / نوع دریافت<select name="download_store">' + stores.map(value => '<option value="'+value+'" '+(download.store===value?'selected':'')+'>'+value+'</option>').join('') + '</select></label>'
+        + '<label>سکو<select name="download_platform"><option value="">نامشخص</option>' + platforms.map(value => '<option value="'+value+'" '+(download.platform===value?'selected':'')+'>'+value+'</option>').join('') + '</select></label>'
+        + '<label>عنوان دکمه<input name="download_label" maxlength="120" value="'+escapeHtml(download.label || '')+'" placeholder="دانلود نسخه اندروید"></label>'
+        + '<label>نشانی دریافت<input name="download_url" type="url" required maxlength="2048" value="'+escapeHtml(download.url || '')+'" placeholder="https://..."></label>'
+        + '<label>وضعیت<select name="download_active"><option value="1" '+(download.is_active===false?'':'selected')+'>فعال</option><option value="0" '+(download.is_active===false?'selected':'')+'>غیرفعال</option></select></label>'
+        + '<div class="toolbar"><button type="button" class="danger download-remove">حذف لینک</button></div>'
+        + '</div></div>';
+}
+
+function bindDownloadRemove(row) {
+    row.querySelector('.download-remove')?.addEventListener('click', () => row.remove());
+}
+
 function renderField(field, item) {
     const [key, label, type, extra] = field;
     const relation = type === 'relation' ? extra : ''; 
@@ -324,6 +341,11 @@ function renderField(field, item) {
             + (uploadable ? '<span class="relation-upload-wrap"><input type="file" class="relation-upload" data-relation-key="' + key + '" data-relation="' + relation + '" accept="' + accept + '"'
                 + (MULTI_FIELDS.includes(key) ? ' multiple' : '') + '><small>یا فایل را همین‌جا بارگذاری کنید؛ پس از بارگذاری خودکار انتخاب می‌شود.</small></span>' : '')
             + '</label>';
+    }
+    if (type === 'downloads') {
+        const rows = Array.isArray(value) ? value.map(downloadRow).join('') : '';
+        return '<div class="wide"><label>' + label + '</label><div id="download-rows">' + rows + '</div>'
+            + '<button type="button" class="secondary" id="download-add">＋ افزودن لینک دریافت</button></div>';
     }
     if (type === 'textarea') {
         return '<label class="wide">' + label + '<textarea name="' + key + '" rows="4">'
@@ -349,6 +371,14 @@ async function openForm(item = null) {
         $('editor').hidden = false;
         $('form-title').textContent = item ? 'ویرایش مورد' : 'ایجاد مورد جدید';
         $('fields').innerHTML = cfg.fields.map(field => renderField(field, item)).join('');
+        if (moduleName === 'applications') {
+            const rows = $('download-rows');
+            $('download-add')?.addEventListener('click', () => {
+                rows.insertAdjacentHTML('beforeend', downloadRow());
+                bindDownloadRemove(rows.lastElementChild);
+            });
+            rows?.querySelectorAll('.download-row').forEach(bindDownloadRemove);
+        }
         if (moduleName === 'media') {
             const fileInput = $('fields').querySelector('[name="file"]');
             if (fileInput) fileInput.addEventListener('change', () => {
@@ -431,6 +461,7 @@ function formData() {
     const multiNames = MULTI_FIELDS;
     const formData = new FormData(form);
     for (const [key, value] of formData.entries()) {
+        if (key.startsWith('download_')) continue;
         if (value instanceof File) {
             if (value.size) data[key] = value;
             continue;
@@ -444,14 +475,6 @@ function formData() {
             data[key] = value ? String(value).split(',').map(part => part.trim()).filter(Boolean) : [];
         } else if (key === 'is_active') {
             data[key] = value === '1';
-        } else if (key === 'downloads_json') {
-            if (value.trim()) {
-                try { data.downloads = JSON.parse(value); }
-                catch (_) { throw new Error('ساختار JSON لینک‌های دانلود معتبر نیست.'); }
-                if (!Array.isArray(data.downloads)) throw new Error('لینک‌های دانلود باید به صورت آرایه JSON باشند.');
-            } else {
-                data.downloads = [];
-            }
         } else if (key === 'technical_info') {
             if (value.trim()) {
                 try { data.technical_info = JSON.parse(value); }
@@ -467,6 +490,16 @@ function formData() {
         } else {
             data[key] = value;
         }
+    }
+    if (moduleName === 'applications' && $('download-rows')) {
+        data.downloads = Array.from($('download-rows').querySelectorAll('.download-row')).map((row, index) => ({
+            store:row.querySelector('[name="download_store"]').value,
+            platform:row.querySelector('[name="download_platform"]').value || null,
+            label:row.querySelector('[name="download_label"]').value.trim() || null,
+            url:row.querySelector('[name="download_url"]').value.trim(),
+            position:index,
+            is_active:row.querySelector('[name="download_active"]').value === '1'
+        })).filter(item => item.url);
     }
     for (const name of multiNames) {
         if (form.querySelector('[name="' + name + '"]')) data[name] = data[name] || [];
