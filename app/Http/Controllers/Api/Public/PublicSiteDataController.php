@@ -6,9 +6,11 @@ namespace App\Http\Controllers\Api\Public;
 
 use App\Models\Menu;
 use App\Models\MenuItem;
+use App\Models\Media;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Storage;
 
 final class PublicSiteDataController extends Controller
 {
@@ -33,6 +35,14 @@ final class PublicSiteDataController extends Controller
     {
         $settings = Setting::query()->where('key', 'like', 'public.%')->orderBy('key')->get()
             ->mapWithKeys(fn (Setting $setting) => [substr($setting->key, 7) => $setting->value]);
+
+        $logoId = $settings->get('logo_media_id');
+        if (is_numeric($logoId)) {
+            $logo = Media::query()->where('mime_type', 'like', 'image/%')->find((int) $logoId);
+            if ($logo) {
+                $settings->put('logo_url', Storage::disk($logo->disk)->url($logo->path));
+            }
+        }
 
         return response()->json(['data' => $settings]);
     }
