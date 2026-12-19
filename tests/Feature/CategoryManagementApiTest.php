@@ -182,6 +182,36 @@ final class CategoryManagementApiTest extends TestCase
             ->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $content->getKey());
     }
 
+    public function test_category_content_filters_apply_status_to_the_requested_locale_translation(): void
+    {
+        $user = $this->user();
+        $category = Category::query()->create(['scope' => 'content', 'is_active' => true]);
+        $content = Content::query()->create(['type' => 'page', 'author_id' => $user->getKey()]);
+        $content->translations()->create([
+            'locale' => 'fa',
+            'title' => 'صفحه فارسی پیش‌نویس',
+            'slug' => 'fa-draft-page',
+            'status' => 'draft',
+        ]);
+        $content->translations()->create([
+            'locale' => 'en',
+            'title' => 'Published English page',
+            'slug' => 'en-published-page',
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+        $category->contents()->attach($content->getKey());
+
+        $this->actingAs($user)->getJson('/api/v1/admin/categories/'.$category->getKey().'/contents?locale=fa&status=published')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 0);
+
+        $this->actingAs($user)->getJson('/api/v1/admin/categories/'.$category->getKey().'/contents?locale=en&status=published')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $content->getKey());
+    }
+
     public function test_category_routes_require_content_editor_role(): void
     {
         $this->getJson('/api/v1/admin/categories')->assertUnauthorized();
