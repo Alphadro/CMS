@@ -56,7 +56,7 @@ Open `http://localhost:3000/frontend-smoke-test.html`. The page calls every publ
 
 ## Menus and public settings
 
-The admin API manages menus at `/api/v1/admin/menus` (CRUD). A menu has a unique `name` per `locale`. Create or replace its ordered `items` with an array of objects containing `label`, optional `url`, optional `content_translation_id`, optional `position`, and optional `parent_index`. A `parent_index` refers to an earlier item in the same submitted array; this keeps the hierarchy acyclic and avoids cross-menu parent references.
+The admin API manages menus at `/api/v1/admin/menus` (CRUD). A menu has a unique `name` per `locale`. Create or replace its ordered `items` with objects containing `label`, either a relative-path/HTTP(S) `url` or a `content_translation_id` in the same locale, optional `position`, and optional `parent_index`. A `parent_index` refers to an earlier item in the same submitted array; this keeps the hierarchy acyclic and avoids cross-menu parent references. Public menu responses resolve linked translations to `/pages/{slug}`, `/applications/{slug}`, or `/audio-video/{slug}` and omit unpublished links together with their descendants.
 
 The admin settings API uses `GET /api/v1/admin/settings` and `PUT /api/v1/admin/settings`. Send values as an object under `settings`, for example:
 
