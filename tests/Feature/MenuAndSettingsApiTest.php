@@ -49,6 +49,51 @@ final class MenuAndSettingsApiTest extends TestCase
             ->assertOk()->assertJsonPath('data.items.0.label', 'صفحه اصلی');
     }
 
+    public function test_menu_items_return_in_position_order_with_parents_before_children(): void
+    {
+        $created = $this->actingAs($this->editor())->postJson('/api/v1/admin/menus', [
+            'name' => 'ordered',
+            'locale' => 'fa',
+            'items' => [
+                ['label' => 'والد دوم', 'url' => '/second', 'position' => 20],
+                ['label' => 'فرزند والد دوم', 'url' => '/second/child', 'parent_index' => 0, 'position' => 0],
+                ['label' => 'والد اول', 'url' => '/first', 'position' => 10],
+            ],
+        ])->assertCreated();
+
+        $id = $created->json('data.id');
+        $this->assertSame(
+            ['والد اول', 'والد دوم', 'فرزند والد دوم'],
+            array_column($created->json('data.items'), 'label')
+        );
+
+        $this->actingAs($this->editor())->getJson('/api/v1/admin/menus/'.$id)
+            ->assertOk()
+            ->assertJsonPath('data.items.0.label', 'والد اول')
+            ->assertJsonPath('data.items.1.label', 'والد دوم')
+            ->assertJsonPath('data.items.2.label', 'فرزند والد دوم')
+            ->assertJsonPath('data.items.2.parent_id', $created->json('data.items.1.id'));
+    }
+
+    public function test_menu_rejects_items_with_both_url_and_content_destinations(): void
+    {
+        $editor = $this->editor();
+        $page = Content::query()->create(['type' => 'page', 'author_id' => $editor->getKey()]);
+        $translation = $page->translations()->create([
+            'locale' => 'fa', 'title' => 'صفحه', 'slug' => 'menu-target-page', 'status' => 'published',
+        ]);
+
+        $this->actingAs($editor)->postJson('/api/v1/admin/menus', [
+            'name' => 'ambiguous',
+            'locale' => 'fa',
+            'items' => [[
+                'label' => 'مقصد مبهم',
+                'url' => '/custom',
+                'content_translation_id' => $translation->getKey(),
+            ]],
+        ])->assertUnprocessable()->assertJsonValidationErrors('items.0.url');
+    }
+
     public function test_menu_rejects_a_parent_reference_that_is_not_an_earlier_item(): void
     {
         $this->actingAs($this->editor())->postJson('/api/v1/admin/menus', [
