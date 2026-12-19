@@ -27,4 +27,19 @@ class ApplicationTranslation extends Model
     {
         return $this->belongsTo(Application::class);
     }
+
+    public function experiences(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ApplicationExperience::class, 'application_translation_id')->orderBy('position');
+    }
+
+    public function faqs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ApplicationFaq::class, 'application_translation_id')->orderBy('position');
+    }
+
+    public function updates(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ApplicationUpdate::class, 'application_translation_id')->orderBy('position');
+    }
 }
