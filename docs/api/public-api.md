@@ -42,7 +42,7 @@ The public report form sends JSON to `POST /api/v1/public/applications/{slug}/re
 }
 ```
 
-Submissions are rate-limited, linked to the application and locale, and start with status `pending`. Admin content editors can list them with `GET /api/v1/admin/application-reports` (optional `status`, `type`, and `per_page` filters) and update review state with `PATCH /api/v1/admin/application-reports/{id}`, sending `status` (`pending`, `resolved`, or `dismissed`) and optional `admin_note`.
+Submissions are rate-limited, linked to the application and locale, and start with status `pending`. Admin content editors can list them with `GET /api/v1/admin/application-reports` (optional `status`, `type`, and `per_page` filters), retrieve an individual report with `GET /api/v1/admin/application-reports/{id}`, and update review state with `PATCH /api/v1/admin/application-reports/{id}`, sending `status` (`pending`, `resolved`, or `dismissed`) and optional `admin_note`.
 
 ## Audio/video fields
 
