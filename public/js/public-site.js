@@ -63,7 +63,13 @@
                 if (data.about_text) document.getElementById('about-text').textContent = data.about_text;
                 const items = menuResult.status === 'fulfilled' ? menuResult.value?.data?.items : null;
                 if (Array.isArray(items) && items.length) {
-                    const html = items.map(item => '<a href="' + esc(safeUrl(item.url)) + '">' + esc(item.label) + '</a>').join('');
+                    const flattenMenu = (nodes, depth = 0) => nodes.flatMap(item => [
+                        {item, depth},
+                        ...flattenMenu(Array.isArray(item.children) ? item.children : [], depth + 1)
+                    ]);
+                    const html = flattenMenu(items).map(({item, depth}) =>
+                        '<a href="' + esc(safeUrl(item.url)) + '" style="padding-inline-start:' + Math.min(depth, 4) * 10 + 'px">' + esc(item.label) + '</a>'
+                    ).join('');
                     document.getElementById('desktop-menu').innerHTML = html;
                     document.getElementById('mobile-menu').innerHTML = html;
                 }
