@@ -86,6 +86,12 @@ const configs = {
         endpoint: '/api/v1/admin/application-reports',
         columns: ['application_title', 'locale', 'type', 'name', 'email', 'message', 'status', 'created_at'],
         fields: [
+            ['application_title', 'اپلیکیشن', 'readonly'],
+            ['locale', 'زبان گزارش', 'readonly'],
+            ['type', 'نوع پیام', 'readonly'],
+            ['name', 'نام ارسال‌کننده', 'readonly'],
+            ['email', 'ایمیل', 'readonly'],
+            ['message', 'متن گزارش', 'readonly'],
             ['status', 'وضعیت رسیدگی', 'select', 'pending|resolved|dismissed'],
             ['admin_note', 'یادداشت مدیر', 'textarea']
         ]
@@ -401,6 +407,9 @@ function renderField(field, item) {
             + (uploadable ? '<span class="relation-upload-wrap"><input type="file" class="relation-upload" data-relation-key="' + key + '" data-relation="' + relation + '" accept="' + accept + '"'
                 + (MULTI_FIELDS.includes(key) ? ' multiple' : '') + '><small>یا فایل را همین‌جا بارگذاری کنید؛ پس از بارگذاری خودکار انتخاب می‌شود.</small></span>' : '')
             + '</label>';
+    }
+    if (type === 'readonly') {
+        return '<label class="wide">'+label+'<textarea rows="3" readonly>'+escapeHtml(value)+'</textarea></label>';
     }
     if (type.startsWith('repeater:')) {
         const kind = type.split(':')[1];
