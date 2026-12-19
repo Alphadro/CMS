@@ -41,11 +41,15 @@ final class AudioVideoContentController extends Controller
                 $query->where($column, $filters[$filter]);
             }
         }
-        if (isset($filters['locale'])) {
-            $query->whereHas('translations', fn ($q) => $q->where('locale', $filters['locale']));
-        }
-        if (isset($filters['status'])) {
-            $query->whereHas('translations', fn ($q) => $q->where('status', $filters['status']));
+        if (isset($filters['locale']) || isset($filters['status'])) {
+            $query->whereHas('translations', function ($translations) use ($filters): void {
+                if (isset($filters['locale'])) {
+                    $translations->where('locale', $filters['locale']);
+                }
+                if (isset($filters['status'])) {
+                    $translations->where('status', $filters['status']);
+                }
+            });
         }
         if (isset($filters['category_id'])) {
             $query->whereHas('categories', fn ($q) => $q->whereKey($filters['category_id']));
