@@ -486,7 +486,7 @@ function formData() {
                 data.technical_info = {};
             }
         } else if (['installation_count', 'total_votes', 'average_rating'].includes(key)) {
-            if (value !== '') data[key] = Number(value);
+            data[key] = value === '' ? null : Number(value);
         } else {
             data[key] = value;
         }
