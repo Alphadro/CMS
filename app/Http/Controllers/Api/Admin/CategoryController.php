@@ -157,7 +157,7 @@ final class CategoryController extends Controller
             'slug' => [$creating ? 'required' : 'sometimes', 'string', 'max:180', $slug],
             'description' => ['sometimes', 'nullable', 'string'],
             'parent_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id', ...($category ? [Rule::notIn([$category->getKey()])] : [])],
-            'scope' => ['sometimes', 'string', 'max:32'],
+            'scope' => ['sometimes', Rule::in(['content', 'application', 'audio', 'video'])],
             'position' => ['sometimes', 'integer', 'min:0'],
             'is_active' => ['sometimes', 'boolean'],
         ]);
