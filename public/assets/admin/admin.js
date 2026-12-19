@@ -24,7 +24,7 @@ const configs = {
         endpoint: '/api/v1/admin/applications',
         columns: ['title', 'slug', 'version', 'status'],
         fields: [
-            ['locale', 'زبان', 'text', 'fa'],
+            ['locale', 'زبان', 'select', 'fa|ur|en'],
             ['title', 'نام اپلیکیشن', 'text'],
             ['slug', 'نشانی یکتا', 'text'],
             ['excerpt', 'خلاصه', 'textarea'],
