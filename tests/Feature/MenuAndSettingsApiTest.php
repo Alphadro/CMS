@@ -6,11 +6,13 @@ namespace Tests\Feature;
 
 use App\Enums\UserRole;
 use App\Models\Content;
+use App\Models\Media;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 final class MenuAndSettingsApiTest extends TestCase
@@ -131,6 +133,34 @@ final class MenuAndSettingsApiTest extends TestCase
             'name' => 'unsafe', 'locale' => 'fa',
             'items' => [['label' => 'لینک ناامن', 'url' => 'javascript:alert(1)']],
         ])->assertUnprocessable()->assertJsonValidationErrors('items.0.url');
+    }
+
+    public function test_public_logo_setting_accepts_only_existing_image_media(): void
+    {
+        $editor = $this->editor();
+        Storage::fake('public');
+
+        $audio = Media::query()->create([
+            'disk' => 'public', 'path' => 'media/audio.mp3', 'original_name' => 'audio.mp3',
+            'mime_type' => 'audio/mpeg', 'size' => 10, 'uploaded_by' => $editor->getKey(),
+        ]);
+
+        $this->actingAs($editor)->putJson('/api/v1/admin/settings', [
+            'settings' => ['public.logo_media_id' => $audio->getKey()],
+        ])->assertUnprocessable();
+
+        $image = Media::query()->create([
+            'disk' => 'public', 'path' => 'media/logo.png', 'original_name' => 'logo.png',
+            'mime_type' => 'image/png', 'size' => 10, 'uploaded_by' => $editor->getKey(),
+        ]);
+
+        $this->actingAs($editor)->putJson('/api/v1/admin/settings', [
+            'settings' => ['public.logo_media_id' => $image->getKey()],
+        ])->assertOk();
+
+        $this->getJson('/api/v1/public/settings')
+            ->assertOk()
+            ->assertJsonPath('data.logo_url', Storage::disk('public')->url('media/logo.png'));
     }
 
     private function editor(): User
