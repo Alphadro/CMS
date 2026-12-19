@@ -156,6 +156,50 @@ final class ApplicationManagementApiTest extends TestCase
         ])->assertCreated()->assertJsonPath('data.downloads.0.url', '/downloads/app.apk');
     }
 
+    public function test_application_details_store_ratings_experiences_faqs_and_updates(): void
+    {
+        $author = $this->userWithRole(UserRole::Author);
+
+        $created = $this->actingAs($author)->postJson('/api/v1/admin/applications', [
+            'locale' => 'fa',
+            'title' => 'اپلیکیشن کامل',
+            'slug' => 'complete-app-details',
+            'store_ratings' => [[
+                'store' => 'google_play', 'rating' => 4.6, 'total_votes' => 250,
+                'source_url' => 'https://play.google.com/store/apps/details?id=org.example.app',
+            ]],
+            'experiences' => [[
+                'display_name' => 'کاربر نمونه', 'source_store' => 'google_play',
+                'rating' => 5, 'body' => 'برنامه بسیار کاربردی است.',
+            ]],
+            'faqs' => [[
+                'question' => 'چگونه برنامه را نصب کنم؟', 'answer' => 'از پیوند دریافت استفاده کنید.',
+            ]],
+            'updates' => [[
+                'version' => '2.1.0', 'platform' => 'android', 'title' => 'بهبود عملکرد',
+                'body' => 'چند ایراد برطرف شد.', 'released_at' => '2026-12-01',
+            ]],
+        ])->assertCreated()
+            ->assertJsonPath('data.store_ratings.0.store', 'google_play')
+            ->assertJsonPath('data.application_translations.0.experiences.0.display_name', 'کاربر نمونه')
+            ->assertJsonPath('data.application_translations.0.faqs.0.question', 'چگونه برنامه را نصب کنم؟')
+            ->assertJsonPath('data.application_translations.0.updates.0.version', '2.1.0');
+
+        $id = $created->json('data.id');
+
+        $this->actingAs($author)->patchJson('/api/v1/admin/applications/'.$id, [
+            'locale' => 'fa',
+            'store_ratings' => [],
+            'experiences' => [],
+            'faqs' => [],
+            'updates' => [],
+        ])->assertOk()
+            ->assertJsonCount(0, 'data.store_ratings')
+            ->assertJsonCount(0, 'data.application_translations.0.experiences')
+            ->assertJsonCount(0, 'data.application_translations.0.faqs')
+            ->assertJsonCount(0, 'data.application_translations.0.updates');
+    }
+
     public function test_application_endpoints_require_authentication_and_active_content_editor(): void
     {
         $this->getJson('/api/v1/admin/applications')->assertUnauthorized();
