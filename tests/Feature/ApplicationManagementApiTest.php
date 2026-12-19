@@ -200,6 +200,44 @@ final class ApplicationManagementApiTest extends TestCase
             ->assertJsonCount(0, 'data.application_translations.0.updates');
     }
 
+    public function test_application_store_rating_sources_require_https_and_supported_stores(): void
+    {
+        $author = $this->userWithRole(UserRole::Author);
+
+        $this->actingAs($author)->postJson('/api/v1/admin/applications', [
+            'locale' => 'fa',
+            'title' => 'فروشگاه نامعتبر',
+            'slug' => 'invalid-rating-store',
+            'store_ratings' => [[
+                'store' => 'unknown_market',
+                'rating' => 4.5,
+            ]],
+        ])->assertUnprocessable()->assertJsonValidationErrors('store_ratings.0.store');
+
+        $this->actingAs($author)->postJson('/api/v1/admin/applications', [
+            'locale' => 'fa',
+            'title' => 'منبع ناامن',
+            'slug' => 'insecure-rating-source',
+            'store_ratings' => [[
+                'store' => 'google_play',
+                'rating' => 4.5,
+                'source_url' => 'http://play.google.com/store/apps/details?id=org.example.app',
+            ]],
+        ])->assertUnprocessable()->assertJsonValidationErrors('store_ratings.0.source_url');
+
+        $this->actingAs($author)->postJson('/api/v1/admin/applications', [
+            'locale' => 'fa',
+            'title' => 'منبع امن',
+            'slug' => 'secure-rating-source',
+            'store_ratings' => [[
+                'store' => 'google_play',
+                'rating' => 4.5,
+                'source_url' => 'https://play.google.com/store/apps/details?id=org.example.app',
+            ]],
+        ])->assertCreated()
+            ->assertJsonPath('data.store_ratings.0.store', 'google_play');
+    }
+
     public function test_application_endpoints_require_authentication_and_active_content_editor(): void
     {
         $this->getJson('/api/v1/admin/applications')->assertUnauthorized();
