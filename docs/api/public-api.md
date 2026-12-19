@@ -12,6 +12,7 @@ Lists return `{"data": [...], "meta": {"current_page", "last_page", "per_page", 
 | `GET /applications/{slug}` | `locale` | Full application page data plus `related_applications` (up to 6). |
 | `GET /applications/{slug}/content` | `locale`, `type` = `audio` / `video`, `category=<slug>`, `sort` = `manual` (default) / `latest` / `oldest` / `title` | Audio and video linked to the application (reciters, clips). |
 | `POST /applications/{slug}/views` | `locale` | Counts one view; returns `{"data": {"view_count": n}}`. Call it from the browser when the page opens. |
+| `POST /applications/{slug}/reports` | `locale`, `type` (`error` / `suggestion`), optional `name` and `email`, `message` | Stores a rate-limited issue/suggestion report for a published application. Returns a receipt ID; submissions are private to admins. |
 | `GET /audio-video` | `locale`, `type`, `category=<slug>`, `sort` | The multimedia archive. |
 | `GET /audio-video/{slug}` | `locale` | One audio or video item. |
 | `GET /categories` | `locale`, `scope` = `content` / `application` / `audio` / `video` | Not paginated. |
@@ -20,9 +21,28 @@ Lists return `{"data": [...], "meta": {"current_page", "last_page", "per_page", 
 
 ## Application fields
 
-`id`, `title`, `slug`, `excerpt`, `body`, `published_at`, `developer_name`, `version`, `package_identifier`, `platforms` (array), `view_count`, `installation_count`, `total_votes`, `average_rating`, `description`, `prayer_text`, `privacy_policy`, `technical_info`, `categories` (`id`, `parent_id`, `scope`, `position`, `name`, `slug`, `description`), `icon` (object or `null`), `screenshots`, `prayer_pdfs`, `audio` (arrays of files), `downloads` (`store`, `platform`, `label`, `url`, `position`).
+`id`, `title`, `slug`, `excerpt`, `body`, `published_at`, `developer_name`, `version`, `package_identifier`, `platforms` (array), `view_count`, `installation_count`, `total_votes`, `average_rating`, `description`, `prayer_text`, `privacy_policy`, `technical_info`, `categories` (`id`, `parent_id`, `scope`, `position`, `name`, `slug`, `description`), `icon` (object or `null`), `screenshots`, `prayer_pdfs`, `audio` (arrays of files), `downloads` (`store`, `platform`, `label`, `url`, `position`), `store_ratings` (`store`, `rating`, `total_votes`, `source_url`), localized `experiences` (`display_name`, `source_store`, `rating`, `body`), `faqs` (`question`, `answer`), and `updates` (`version`, `platform`, `title`, `body`, `released_at`). Only active localized experiences, FAQs and updates are public.
 
 A file object has `id`, `original_name`, `mime_type`, `size` and `url`.
+
+
+## Application detail editing and report review
+
+Admin application create/update endpoints accept optional arrays: `store_ratings`, `experiences`, `faqs`, and `updates`. When an array is present, it replaces that section; when omitted, existing entries are preserved. `store_ratings` is application-wide. Experiences, FAQs and updates belong to the selected `locale` translation. All entries have a display position and can be deactivated; inactive localized entries are excluded from public responses.
+
+The public report form sends JSON to `POST /api/v1/public/applications/{slug}/reports`:
+
+```json
+{
+  "locale": "fa",
+  "type": "error",
+  "name": "نام یا نام مستعار",
+  "email": "optional@example.org",
+  "message": "شرح خطا یا پیشنهاد با حداقل ۱۰ نویسه"
+}
+```
+
+Submissions are rate-limited, linked to the application and locale, and start with status `pending`. Admin content editors can list them with `GET /api/v1/admin/application-reports` (optional `status`, `type`, and `per_page` filters) and update review state with `PATCH /api/v1/admin/application-reports/{id}`, sending `status` (`pending`, `resolved`, or `dismissed`) and optional `admin_note`.
 
 ## Audio/video fields
 
