@@ -106,6 +106,7 @@ let optionCache = {};
 let currentPage = 1;
 let lastPage = 1;
 let totalItems = 0;
+let activeLocale = 'fa';
 
 $('module-title').textContent = cfg.title;
 $('module-description').textContent = 'فهرست، جست‌وجو و مدیریت ' + cfg.title;
@@ -123,7 +124,7 @@ function escapeHtml(value) {
 }
 
 function selectedTranslation(item, key) {
-    const locale = $('fields')?.querySelector('[name="locale"]')?.value || 'fa';
+    const locale = activeLocale;
     return item.translations?.find(row => row.locale === locale)?.[key] ?? '';
 }
 
@@ -140,10 +141,10 @@ function valueFor(item, key) {
     if (key === 'category_ids' || key === 'application_ids') return item[key] || [];
     if (key === 'downloads') return item.downloads || [];
     if (key === 'technical_info') return JSON.stringify(
-        item.application_translations?.find(row => row.locale === ($('fields')?.querySelector('[name="locale"]')?.value || 'fa'))?.technical_info
+        item.application_translations?.find(row => row.locale === activeLocale)?.technical_info
             ?? {}, null, 2);
     if (key === 'description' && moduleName === 'applications') {
-        const locale = $('fields')?.querySelector('[name="locale"]')?.value || 'fa';
+        const locale = activeLocale;
         const translation = item.application_translations?.find(row => row.locale === locale);
         return translation?.description ?? '';
     }
@@ -364,11 +365,13 @@ async function openForm(item = null) {
     try {
         await loadOptions();
         editing = item;
+        activeLocale = item?.locale || 'fa';
         $('editor').hidden = false;
         $('form-title').textContent = item ? 'ویرایش مورد' : 'ایجاد مورد جدید';
         $('fields').innerHTML = cfg.fields.map(field => renderField(field, item)).join('');
         const localeInput = $('fields').querySelector('[name="locale"]');
         if (localeInput) localeInput.addEventListener('change', () => {
+            activeLocale = localeInput.value || 'fa';
             const translatedFields = ['title','slug','excerpt','body','seo_title','seo_description','name','description','prayer_text','privacy_policy','technical_info','status'];
             translatedFields.forEach(key => {
                 const control = $('fields').querySelector('[name="' + key + '"]');
