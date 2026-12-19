@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\\Http\\Controllers\\Api\\Public;
+namespace App\Http\Controllers\Api\Public;
 
-use App\\Models\\Menu;
-use App\\Models\\MenuItem;
-use App\\Models\\Setting;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Routing\\Controller;
+use App\Models\Menu;
+use App\Models\MenuItem;
+use App\Models\Setting;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Routing\Controller;
 
 final class PublicSiteDataController extends Controller
 {
@@ -89,7 +89,7 @@ final class PublicSiteDataController extends Controller
 
     private function isSafeUrl(string $url): bool
     {
-        if (preg_match('/[\\x00-\\x1F\\x7F]/', $url) === 1 || str_contains($url, '\\\\')) {
+        if (preg_match('/[\x00-\x1F\x7F]/', $url) === 1 || str_contains($url, '\\')) {
             return false;
         }
 
