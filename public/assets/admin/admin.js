@@ -38,6 +38,10 @@ const configs = {
             ['description', 'توضیحات اپلیکیشن', 'textarea'],
             ['prayer_text', 'متن دعا', 'textarea'],
             ['privacy_policy', 'سیاست حریم خصوصی', 'textarea'],
+            ['technical_info', 'اطلاعات فنی (JSON)', 'textarea'],
+            ['installation_count', 'تعداد نصب (در صورت وجود منبع معتبر)', 'number'],
+            ['total_votes', 'تعداد رأی‌ها', 'number'],
+            ['average_rating', 'میانگین امتیاز (۰ تا ۵)', 'number'],
             ['downloads_json', 'لینک‌های دانلود (JSON)', 'textarea'],
             ['category_ids', 'دسته‌بندی‌ها', 'relation', 'categories'],
             ['icon_id', 'آیکون اپلیکیشن', 'relation', 'media:image'],
@@ -137,6 +141,9 @@ function valueFor(item, key) {
     if (key === 'media_id') return item.media?.id ?? '';
     if (key === 'category_ids' || key === 'application_ids') return item[key] || [];
     if (key === 'downloads_json') return JSON.stringify(item.downloads || [], null, 2);
+    if (key === 'technical_info') return JSON.stringify(
+        item.application_translations?.find(row => row.locale === ($('fields')?.querySelector('[name="locale"]')?.value || 'fa'))?.technical_info
+            ?? item.application_translations?.[0]?.technical_info ?? {}, null, 2);
     if (key === 'description' && moduleName === 'applications') {
         const locale = $('fields')?.querySelector('[name="locale"]')?.value || 'fa';
         const translation = item.application_translations?.find(row => row.locale === locale)
@@ -445,6 +452,18 @@ function formData() {
             } else {
                 data.downloads = [];
             }
+        } else if (key === 'technical_info') {
+            if (value.trim()) {
+                try { data.technical_info = JSON.parse(value); }
+                catch (_) { throw new Error('اطلاعات فنی باید JSON معتبر باشد.'); }
+                if (!data.technical_info || Array.isArray(data.technical_info) || typeof data.technical_info !== 'object') {
+                    throw new Error('اطلاعات فنی باید به شکل یک شیء JSON باشد.');
+                }
+            } else {
+                data.technical_info = {};
+            }
+        } else if (['installation_count', 'total_votes', 'average_rating'].includes(key)) {
+            if (value !== '') data[key] = Number(value);
         } else {
             data[key] = value;
         }
