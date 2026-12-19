@@ -1,7 +1,7 @@
 name: PHP CI
 on:
   push:
-    branches: [main, migration/php-laravel-final]
+    branches: [main, migration/php-laravel-final, fix/azar-audit-completion]
   pull_request:
     branches: [main]
 permissions:
