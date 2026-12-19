@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Models\Media;
+use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -123,7 +124,8 @@ final class MediaController extends Controller
         $result = DB::transaction(function () use ($id): string {
             $media = Media::query()->lockForUpdate()->findOrFail($id);
 
-            if ($media->contents()->exists()) {
+            $logoSetting = Setting::query()->where('key', 'public.logo_media_id')->first();
+            if ($media->contents()->exists() || (int) ($logoSetting?->value ?? 0) === (int) $media->getKey()) {
                 return 'attached';
             }
 
