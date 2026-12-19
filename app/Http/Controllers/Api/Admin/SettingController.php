@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Models\Media;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,14 @@ final class SettingController extends Controller
                 if (! is_string($key) || ! preg_match('/^public\\.[a-z][a-z0-9_.-]{0,119}$/', $key)) {
                     throw ValidationException::withMessages([
                         'settings' => ['Only public site settings can be managed from the CMS panel. Store secrets in server environment configuration.'],
+                    ]);
+                }
+
+                if ($key === 'public.logo_media_id' && $value !== null
+                    && (! is_numeric($value) || (int) $value < 1
+                        || ! Media::query()->where('mime_type', 'like', 'image/%')->whereKey((int) $value)->exists())) {
+                    throw ValidationException::withMessages([
+                        "settings.{$key}" => ['The site logo must reference an existing image in the media library.'],
                     ]);
                 }
 
