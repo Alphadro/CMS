@@ -64,6 +64,7 @@ return new class extends Migration
         Schema::create('application_reports', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('application_id')->constrained()->cascadeOnDelete();
+            $table->string('locale', 12);
             $table->string('type', 20);
             $table->string('name', 120)->nullable();
             $table->string('email', 255)->nullable();
