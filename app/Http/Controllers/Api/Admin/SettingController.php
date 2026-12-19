@@ -26,7 +26,6 @@ final class SettingController extends Controller
     {
         $data = $request->validate([
             'settings' => ['required', 'array', 'min:1', 'max:100'],
-            'settings.*' => ['present'],
         ]);
 
         DB::transaction(function () use ($data): void {
