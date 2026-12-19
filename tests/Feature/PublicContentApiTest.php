@@ -49,7 +49,11 @@ final class PublicContentApiTest extends TestCase
         $application = $appContent->application()->create([
             'developer_name' => 'AFPedia', 'version' => '1.0.0', 'platforms' => ['android'],
         ]);
-        $application->translations()->create(['locale' => 'fa', 'description' => 'توضیح عمومی']);
+        $application->translations()->create([
+            'locale' => 'fa',
+            'description' => 'توضیح عمومی',
+            'technical_info' => ['minimum_os' => 'Android 10'],
+        ]);
         $application->downloads()->create([
             'store' => 'official', 'url' => 'https://example.org/download', 'is_active' => true,
         ]);
@@ -68,7 +72,9 @@ final class PublicContentApiTest extends TestCase
             ->assertJsonCount(1, 'data.0.downloads');
 
         $this->getJson('/api/v1/public/applications/public-app?locale=fa')
-            ->assertOk()->assertJsonPath('data.id', $application->getKey());
+            ->assertOk()
+            ->assertJsonPath('data.id', $application->getKey())
+            ->assertJsonPath('data.technical_info.minimum_os', 'Android 10');
 
         $this->getJson('/api/v1/public/applications/public-app/content?locale=fa')
             ->assertOk()->assertJsonPath('meta.total', 1)
