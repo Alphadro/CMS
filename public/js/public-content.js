@@ -116,9 +116,13 @@
                     const menuResult = await menuResponse.json();
                     const items = menuResult?.data?.items;
                     if (Array.isArray(items) && items.length) {
-                        const links = items.map(item => {
+                        const flattenMenu = (nodes, depth = 0) => nodes.flatMap(item => [
+                            {item, depth},
+                            ...flattenMenu(Array.isArray(item.children) ? item.children : [], depth + 1)
+                        ]);
+                        const links = flattenMenu(items).map(({item, depth}) => {
                             const href = safeUrl(item.url);
-                            return href ? '<a href="' + esc(href) + '">' + esc(item.label || '') + '</a>' : '';
+                            return href ? '<a href="' + esc(href) + '" style="padding-inline-start:' + Math.min(depth, 4) * 10 + 'px">' + esc(item.label || '') + '</a>' : '';
                         }).join('');
                         const desktop = $('desktop-menu');
                         const mobile = $('mobile-menu');
