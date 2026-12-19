@@ -352,15 +352,19 @@ function detailRow(kind, item = {}) {
     const textarea = (label, name, value) =>
         '<label class="wide">'+label+'<textarea name="detail_'+name+'" rows="3">'+escapeHtml(value ?? '')+'</textarea></label>';
     const active = '<label>وضعیت<select name="detail_is_active"><option value="1" '+(item.is_active===false?'':'selected')+'>فعال</option><option value="0" '+(item.is_active===false?'selected':'')+'>غیرفعال</option></select></label>';
+    const stores = ['google_play','app_store','cafe_bazaar','direct','official','other'];
+    const storeSelect = (label, name, value) => '<label>'+label+'<select name="detail_'+name+'"><option value="">انتخاب کنید</option>'
+        + stores.map(store => '<option value="'+store+'" '+(value===store?'selected':'')+'>'+store+'</option>').join('')
+        + '</select></label>';
     let fields = '';
     if (kind === 'store_ratings') {
-        fields = input('فروشگاه','store',item.store)
+        fields = storeSelect('فروشگاه','store',item.store)
             + input('امتیاز از ۵','rating',item.rating,'number','min="0" max="5" step="0.01" required')
             + input('تعداد رأی','total_votes',item.total_votes,'number','min="0" step="1"')
             + input('منبع امتیاز','source_url',item.source_url,'url');
     } else if (kind === 'experiences') {
         fields = input('نام نمایشی / مستعار','display_name',item.display_name,'text','maxlength="120" required')
-            + input('فروشگاه مبدأ','source_store',item.source_store)
+            + storeSelect('فروشگاه مبدأ','source_store',item.source_store)
             + input('امتیاز از ۵','rating',item.rating,'number','min="0" max="5" step="0.01"')
             + textarea('متن تجربه','body',item.body) + active;
     } else if (kind === 'faqs') {
