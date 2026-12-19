@@ -35,6 +35,9 @@
         const fields = [
             ['site_name','نام سایت','text'],
             ['site_description','توضیح کوتاه سایت','textarea'],
+            ['hero_title','عنوان اصلی صفحه خانه','text'],
+            ['hero_subtitle','زیرعنوان صفحه خانه','textarea'],
+            ['about_text','متن بخش معرفی','textarea'],
             ['contact_email','ایمیل تماس','email'],
             ['contact_phone','تلفن تماس','tel'],
             ['social_telegram','پیوند تلگرام','url'],
