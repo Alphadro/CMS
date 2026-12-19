@@ -57,6 +57,10 @@
                         footerEmail.textContent = email;
                     }
                 }
+                const logoUrl = safeUrl(data.logo_url);
+                if (logoUrl) document.querySelectorAll('.brand-mark').forEach(node => {
+                    node.innerHTML = '<img src="'+esc(logoUrl)+'" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:inherit">';
+                });
                 if (data.site_name) document.getElementById('site-name').textContent = data.site_name;
                 if (data.hero_title) document.getElementById('hero-title').textContent = data.hero_title;
                 if (data.hero_subtitle) document.getElementById('hero-subtitle').textContent = data.hero_subtitle;
