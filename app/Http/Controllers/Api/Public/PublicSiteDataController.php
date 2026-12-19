@@ -25,7 +25,7 @@ final class PublicSiteDataController extends Controller
         return response()->json(['data' => [
             'name' => $menu->name,
             'locale' => $menu->locale,
-            'items' => $this->visibleItems($items, null),
+            'items' => $this->visibleItems($items, null, $menu->locale),
         ]]);
     }
 
@@ -41,16 +41,16 @@ final class PublicSiteDataController extends Controller
      * Build the public menu tree. A menu item linked to an unpublished translation,
      * or nested below a hidden item, must not leak into the public navigation.
      */
-    private function visibleItems($items, ?int $parentId): array
+    private function visibleItems($items, ?int $parentId, string $locale): array
     {
         return $items->filter(fn (MenuItem $item) => $item->parent_id === $parentId)
             ->sortBy(fn (MenuItem $item) => [$item->position, $item->getKey()])
-            ->map(function (MenuItem $item) use ($items): ?array {
+            ->map(function (MenuItem $item) use ($items, $locale): ?array {
                 $url = $item->url;
 
                 if ($item->content_translation_id !== null) {
                     $translation = $item->contentTranslation;
-                    if (! $translation || $translation->status !== 'published') {
+                    if (! $translation || $translation->status !== 'published' || $translation->locale !== $locale) {
                         return null;
                     }
 
@@ -79,7 +79,7 @@ final class PublicSiteDataController extends Controller
                     'url' => $url,
                     'content_translation_id' => $item->content_translation_id,
                     'position' => $item->position,
-                    'children' => $this->visibleItems($items, $item->getKey()),
+                    'children' => $this->visibleItems($items, $item->getKey(), $locale),
                 ];
             })
             ->filter()
