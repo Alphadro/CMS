@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\ApplicationController;
+use App\Http\Controllers\Api\Admin\ApplicationReportController;
 use App\Http\Controllers\Api\Admin\AudioVideoContentController;
 use App\Http\Controllers\Api\Admin\CategoryController;
 use App\Http\Controllers\Api\Admin\PageController;
@@ -26,6 +27,7 @@ Route::prefix('/v1/public')->middleware('throttle:public-api')->group(function (
     Route::get('applications', [PublicContentController::class, 'applications']);
     Route::get('applications/{slug}/content', [PublicContentController::class, 'applicationContent']);
     Route::post('applications/{slug}/views', [PublicContentController::class, 'recordView'])->middleware('throttle:application-views');
+    Route::post('applications/{slug}/reports', [PublicContentController::class, 'submitApplicationReport'])->middleware('throttle:5,1');
     Route::get('applications/{slug}', [PublicContentController::class, 'application']);
     Route::get('audio-video', [PublicContentController::class, 'audioVideo']);
     Route::get('audio-video/{slug}', [PublicContentController::class, 'audioVideoItem']);
@@ -47,6 +49,8 @@ Route::prefix('/v1/admin')->middleware(['auth:sanctum', 'active', 'can:ContentEd
     Route::apiResource('audio-video-content', AudioVideoContentController::class);
     Route::apiResource('pages', PageController::class);
     Route::apiResource('applications', ApplicationController::class);
+    Route::get('application-reports', [ApplicationReportController::class, 'index']);
+    Route::patch('application-reports/{id}', [ApplicationReportController::class, 'update']);
     Route::apiResource('media', MediaController::class)->only(['index', 'store', 'show', 'destroy']);
     Route::apiResource('menus', MenuController::class);
     Route::get('settings', [SettingController::class, 'index']);
