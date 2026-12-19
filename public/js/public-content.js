@@ -79,6 +79,7 @@
         let html = '<section class="application-facts"><dl>';
         [['توسعه‌دهنده',item.developer_name],['نسخه',item.version],['شناسه بسته',item.package_identifier],['سیستم‌عامل',Array.isArray(item.platforms)?item.platforms.join('، '):''],['تعداد نصب',item.installation_count],['بازدید',item.view_count]].forEach(([label,value])=>{if(value !== null && value !== undefined && value !== '') html += '<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>';});
         html += '</dl></section>';
+        if (item.description) html += '<section class="detail-extra"><h2>معرفی اپلیکیشن</h2><div>'+cleanHtml(item.description)+'</div></section>';
         if (item.average_rating !== null && item.average_rating !== undefined) html += '<p class="application-rating">امتیاز کاربران: <strong>'+esc(Number(item.average_rating).toFixed(1))+'</strong> از ۵ · '+esc(item.total_votes || 0)+' رأی</p>';
         if (Array.isArray(item.screenshots) && item.screenshots.length) html += '<section class="detail-gallery"><h2>تصاویر برنامه</h2><div class="detail-gallery-grid">'+item.screenshots.map(x=>{const u=safeUrl(x.url);return u?'<img src="'+esc(u)+'" alt="تصویر برنامه" loading="lazy">':'';}).join('')+'</div></section>';
         if (item.prayer_text) html += '<section class="detail-extra"><h2>متن دعا</h2><div>'+cleanHtml(item.prayer_text)+'</div></section>';
@@ -235,7 +236,9 @@
             const detail = $('content-detail');
             $('content-list').hidden = true;
             detail.hidden = false;
-            const body = item.body || item.description || item.excerpt || '';
+            const body = current.kind === 'application'
+                ? (item.body || item.excerpt || '')
+                : (item.body || item.description || item.excerpt || '');
             detail.innerHTML = renderMedia(item) + '<div class="detail-meta">'+esc(current.title)+'</div><div class="detail-body">'+cleanHtml(body)+'</div>' + (current.kind === 'application' ? renderApplicationExtras(item) : '');
             if (current.kind === 'application') {
                 fetch(API+'/applications/'+encodeURIComponent(slug)+'/views?locale='+locale,{method:'POST',headers:{Accept:'application/json'}}).catch(()=>{});
