@@ -422,7 +422,7 @@ function renderField(field, item) {
         return '<label>' + label + '<select name="' + key + '">'
             + extra.split('|').map(option => '<option value="' + option + '" '
                 + (String(value) === option ? 'selected' : '') + '>'
-                + escapeHtml(({ draft: 'پیش‌نویس', published: 'منتشرشده', audio: 'صوت', video: 'تصویر', 1: 'بله', 0: 'خیر' })[option] || option)
+                + escapeHtml(({ draft: 'پیش‌نویس', published: 'منتشرشده', pending: 'در انتظار رسیدگی', resolved: 'رسیدگی‌شده', dismissed: 'ردشده', error: 'گزارش خطا', suggestion: 'پیشنهاد', audio: 'صوت', video: 'تصویر', 1: 'بله', 0: 'خیر' })[option] || option)
                 + '</option>').join('') + '</select></label>';
     }
     const required = ['locale', 'title', 'name', 'slug'].includes(key);
