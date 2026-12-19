@@ -50,6 +50,7 @@ Route::prefix('/v1/admin')->middleware(['auth:sanctum', 'active', 'can:ContentEd
     Route::apiResource('pages', PageController::class);
     Route::apiResource('applications', ApplicationController::class);
     Route::get('application-reports', [ApplicationReportController::class, 'index']);
+    Route::get('application-reports/{id}', [ApplicationReportController::class, 'show']);
     Route::patch('application-reports/{id}', [ApplicationReportController::class, 'update']);
     Route::apiResource('media', MediaController::class)->only(['index', 'store', 'show', 'destroy']);
     Route::apiResource('menus', MenuController::class);
