@@ -86,7 +86,7 @@ const configs = {
             ['name', 'نام دسته', 'text'],
             ['slug', 'نشانی یکتا', 'text'],
             ['description', 'توضیحات', 'textarea'],
-            ['scope', 'حوزه', 'text', 'content'],
+            ['scope', 'حوزه', 'select', 'content|application|audio|video'],
             ['parent_id', 'دسته والد', 'relation', 'categories'],
             ['position', 'ترتیب', 'number', '0'],
             ['is_active', 'فعال', 'select', '1|0']
