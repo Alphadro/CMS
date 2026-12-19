@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Public;
 
 use App\Models\Application;
-use App\Models\ApplicationReport;
 use App\Models\Category;
 use App\Models\Content;
 use App\Models\ContentTranslation;
@@ -94,6 +93,7 @@ final class PublicContentController extends Controller
         $translation = $this->publishedTranslation('application', $slug, $data['locale']);
         $application = Application::query()->where('content_id', $translation->content_id)->firstOrFail();
         $report = $application->reports()->create([
+            'locale' => $data['locale'],
             'type' => $data['type'],
             'name' => $data['name'] ?? null,
             'email' => $data['email'] ?? null,
