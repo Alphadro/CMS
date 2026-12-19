@@ -164,7 +164,9 @@ final class MenuController extends Controller
         $ordered = [];
         foreach ($siblings as $item) {
             $ordered[] = $item;
-            array_push($ordered, ...$this->orderedItems($items, $item->getKey()));
+            foreach ($this->orderedItems($items, $item->getKey()) as $child) {
+                $ordered[] = $child;
+            }
         }
 
         return $ordered;
