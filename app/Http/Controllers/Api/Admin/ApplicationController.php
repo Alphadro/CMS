@@ -231,14 +231,14 @@ final class ApplicationController extends Controller
             'privacy_policy' => ['sometimes', 'nullable', 'string'],
             'technical_info' => ['sometimes', 'nullable', 'array'],
             'store_ratings' => ['sometimes', 'array', 'max:20'],
-            'store_ratings.*.store' => ['required_with:store_ratings', 'string', 'max:32', 'distinct'],
+            'store_ratings.*.store' => ['required_with:store_ratings', Rule::in(['google_play', 'app_store', 'cafe_bazaar', 'direct', 'official', 'other']), 'distinct'],
             'store_ratings.*.rating' => ['required_with:store_ratings', 'numeric', 'between:0,5'],
             'store_ratings.*.total_votes' => ['nullable', 'integer', 'min:0'],
-            'store_ratings.*.source_url' => ['nullable', 'url', 'max:2048'],
+            'store_ratings.*.source_url' => ['nullable', 'string', 'max:2048'],
             'store_ratings.*.position' => ['sometimes', 'integer', 'min:0'],
             'experiences' => ['sometimes', 'array', 'max:100'],
             'experiences.*.display_name' => ['required_with:experiences', 'string', 'max:120'],
-            'experiences.*.source_store' => ['nullable', 'string', 'max:32'],
+            'experiences.*.source_store' => ['nullable', Rule::in(['google_play', 'app_store', 'cafe_bazaar', 'direct', 'official', 'other'])],
             'experiences.*.rating' => ['nullable', 'numeric', 'between:0,5'],
             'experiences.*.body' => ['required_with:experiences', 'string', 'max:5000'],
             'experiences.*.is_active' => ['sometimes', 'boolean'],
@@ -278,6 +278,13 @@ final class ApplicationController extends Controller
             if (! $this->isValidDownloadUrl($download['store'], $download['url'])) {
                 throw ValidationException::withMessages([
                     "downloads.{$index}.url" => ['External store links must use HTTPS. Direct downloads may also use a safe site-relative path.'],
+                ]);
+            }
+        }
+        foreach ($data['store_ratings'] ?? [] as $index => $rating) {
+            if (! empty($rating['source_url']) && ! $this->isValidDownloadUrl('external', $rating['source_url'])) {
+                throw ValidationException::withMessages([
+                    "store_ratings.{$index}.source_url" => ['Rating source links must use HTTPS.'],
                 ]);
             }
         }
