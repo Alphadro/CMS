@@ -439,7 +439,7 @@ function formData() {
             if (!Array.isArray(data[key])) data[key] = [];
             data[key].push(Number(value));
         } else if (['featured_image_id', 'cover_image_id', 'icon_id', 'media_id', 'parent_id', 'position', 'sort_order'].includes(key)) {
-            if (value !== '') data[key] = Number(value);
+            data[key] = value === '' ? null : Number(value);
         } else if (key === 'platforms') {
             data[key] = value ? String(value).split(',').map(part => part.trim()).filter(Boolean) : [];
         } else if (key === 'is_active') {
