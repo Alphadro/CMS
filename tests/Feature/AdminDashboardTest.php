@@ -67,6 +67,11 @@ final class AdminDashboardTest extends TestCase
             ->assertOk()
             ->assertSee('id="settings-form"', false)
             ->assertSee('assets/admin/site-management.js');
+
+        $this->actingAs($author)->get('/admin/application-reports')
+            ->assertOk()
+            ->assertSee('گزارش‌ها و پیشنهادهای کاربران')
+            ->assertSee('assets/admin/admin.js');
     }
 
     public function test_user_deactivated_during_a_web_session_is_logged_out_and_redirected(): void
