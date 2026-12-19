@@ -54,6 +54,21 @@ final class AdminDashboardTest extends TestCase
         }
     }
 
+    public function test_menu_and_settings_admin_screens_are_available_to_content_editors(): void
+    {
+        $author = $this->userWithRole(UserRole::Author);
+
+        $this->actingAs($author)->get('/admin/menus')
+            ->assertOk()
+            ->assertSee('id="menu-form"', false)
+            ->assertSee('assets/admin/site-management.js');
+
+        $this->actingAs($author)->get('/admin/settings')
+            ->assertOk()
+            ->assertSee('id="settings-form"', false)
+            ->assertSee('assets/admin/site-management.js');
+    }
+
     public function test_user_deactivated_during_a_web_session_is_logged_out_and_redirected(): void
     {
         $inactiveAuthor = $this->userWithRole(UserRole::Author, false);
