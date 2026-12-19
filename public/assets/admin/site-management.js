@@ -44,17 +44,24 @@
             ['social_instagram','پیوند اینستاگرام','url'],
             ['social_aparat','پیوند آپارات','url'],
             ['social_eitaa','پیوند ایتا','url'],
-            ['logo_media_id','شناسه فایل لوگو در کتابخانه رسانه','number']
+            ['logo_media_id','لوگوی سایت','media']
         ];
 
         async function loadSettings() {
             try {
-                const result = await request('/api/v1/admin/settings');
+                const [result, mediaResult] = await Promise.all([
+                    request('/api/v1/admin/settings'),
+                    request('/api/v1/admin/media?kind=image&per_page=100').catch(() => ({data:[]}))
+                ]);
                 const values = result.data || {};
+                const images = mediaResult.data || [];
                 $('settings-fields').innerHTML = fields.map(([key,label,type]) => {
                     const value = values['public.'+key] ?? '';
                     if (type === 'textarea') return '<label class="wide">'+label+'<textarea name="'+key+'" rows="3">'+esc(value)+'</textarea></label>';
-                    return '<label>'+label+'<input name="'+key+'" type="'+type+'" value="'+esc(value)+'" '+(type === 'number'?'min="1" step="1"':'')+'></label>';
+                    if (type === 'media') return '<label>'+label+'<select name="'+key+'"><option value="">بدون لوگو</option>'
+                        + images.map(image => '<option value="'+image.id+'" '+(String(image.id)===String(value)?'selected':'')+'>'+esc(image.original_name)+'</option>').join('')
+                        + '</select><small>فقط تصاویر موجود در کتابخانه رسانه قابل انتخاب هستند.</small></label>';
+                    return '<label>'+label+'<input name="'+key+'" type="'+type+'" value="'+esc(value)+'"></label>';
                 }).join('');
                 notify('تنظیمات بارگذاری شد.', true);
             } catch (error) { notify(error.message); }
