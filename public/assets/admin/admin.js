@@ -39,6 +39,10 @@ const configs = {
             ['prayer_text', 'متن دعا', 'textarea'],
             ['privacy_policy', 'سیاست حریم خصوصی', 'textarea'],
             ['technical_info', 'اطلاعات فنی (JSON)', 'textarea'],
+            ['store_ratings', 'امتیازهای هر فروشگاه', 'repeater:store_ratings'],
+            ['experiences', 'تجربه‌ها و نقد کاربران', 'repeater:experiences'],
+            ['faqs', 'پرسش‌های متداول', 'repeater:faqs'],
+            ['updates', 'تاریخچه به‌روزرسانی', 'repeater:updates'],
             ['installation_count', 'تعداد نصب (در صورت وجود منبع معتبر)', 'number'],
             ['total_votes', 'تعداد رأی‌ها', 'number'],
             ['average_rating', 'میانگین امتیاز (۰ تا ۵)', 'number'],
@@ -140,6 +144,10 @@ function valueFor(item, key) {
     if (key === 'media_id') return item.media?.id ?? '';
     if (key === 'category_ids' || key === 'application_ids') return item[key] || [];
     if (key === 'downloads') return item.downloads || [];
+    if (key === 'store_ratings') return item.store_ratings || [];
+    if (['experiences', 'faqs', 'updates'].includes(key)) {
+        return item.application_translations?.find(row => row.locale === activeLocale)?.[key] || [];
+    }
     if (key === 'technical_info') return JSON.stringify(
         item.application_translations?.find(row => row.locale === activeLocale)?.technical_info
             ?? {}, null, 2);
@@ -149,7 +157,7 @@ function valueFor(item, key) {
         return translation?.description ?? '';
     }
     if (key === 'prayer_text' || key === 'privacy_policy') {
-        const locale = $('fields')?.querySelector('[name="locale"]')?.value || 'fa';
+        const locale = activeLocale;
         const translation = item.application_translations?.find(row => row.locale === locale);
         return translation?.[key] ?? '';
     }
@@ -323,6 +331,42 @@ function bindDownloadRemove(row) {
     row.querySelector('.download-remove')?.addEventListener('click', () => row.remove());
 }
 
+function detailRow(kind, item = {}) {
+    const input = (label, name, value, type = 'text', extra = '') =>
+        '<label>'+label+'<input name="detail_'+name+'" type="'+type+'" value="'+escapeHtml(value ?? '')+'" '+extra+'></label>';
+    const textarea = (label, name, value) =>
+        '<label class="wide">'+label+'<textarea name="detail_'+name+'" rows="3">'+escapeHtml(value ?? '')+'</textarea></label>';
+    const active = '<label>وضعیت<select name="detail_is_active"><option value="1" '+(item.is_active===false?'':'selected')+'>فعال</option><option value="0" '+(item.is_active===false?'selected':'')+'>غیرفعال</option></select></label>';
+    let fields = '';
+    if (kind === 'store_ratings') {
+        fields = input('فروشگاه','store',item.store)
+            + input('امتیاز از ۵','rating',item.rating,'number','min="0" max="5" step="0.01" required')
+            + input('تعداد رأی','total_votes',item.total_votes,'number','min="0" step="1"')
+            + input('منبع امتیاز','source_url',item.source_url,'url');
+    } else if (kind === 'experiences') {
+        fields = input('نام نمایشی / مستعار','display_name',item.display_name,'text','maxlength="120" required')
+            + input('فروشگاه مبدأ','source_store',item.source_store)
+            + input('امتیاز از ۵','rating',item.rating,'number','min="0" max="5" step="0.01"')
+            + textarea('متن تجربه','body',item.body) + active;
+    } else if (kind === 'faqs') {
+        fields = input('پرسش','question',item.question,'text','maxlength="255" required')
+            + textarea('پاسخ','answer',item.answer) + active;
+    } else if (kind === 'updates') {
+        fields = input('نسخه','version',item.version,'text','maxlength="80" required')
+            + input('سکو','platform',item.platform)
+            + input('عنوان تغییر','title',item.title,'text','maxlength="255" required')
+            + input('تاریخ انتشار','released_at',item.released_at,'date')
+            + textarea('شرح به‌روزرسانی','body',item.body) + active;
+    }
+    return '<article class="card detail-row" style="padding:12px;margin:8px 0"><div class="form-grid">'
+        + fields + '<div class="toolbar"><button type="button" class="danger detail-remove">حذف</button></div>'
+        + '</div></article>';
+}
+
+function bindDetailRemove(row) {
+    row.querySelector('.detail-remove')?.addEventListener('click', () => row.remove());
+}
+
 function renderField(field, item) {
     const [key, label, type, extra] = field;
     const relation = type === 'relation' ? extra : ''; 
@@ -338,6 +382,13 @@ function renderField(field, item) {
             + (uploadable ? '<span class="relation-upload-wrap"><input type="file" class="relation-upload" data-relation-key="' + key + '" data-relation="' + relation + '" accept="' + accept + '"'
                 + (MULTI_FIELDS.includes(key) ? ' multiple' : '') + '><small>یا فایل را همین‌جا بارگذاری کنید؛ پس از بارگذاری خودکار انتخاب می‌شود.</small></span>' : '')
             + '</label>';
+    }
+    if (type.startsWith('repeater:')) {
+        const kind = type.split(':')[1];
+        const rows = Array.isArray(value) ? value.map(entry => detailRow(kind, entry)).join('') : '';
+        return '<div class="wide"><div class="section-title"><h3>'+label+'</h3></div>'
+            + '<div id="repeater-'+kind+'">'+rows+'</div>'
+            + '<button type="button" class="secondary" id="add-'+kind+'">＋ افزودن مورد</button></div>';
     }
     if (type === 'downloads') {
         const rows = Array.isArray(value) ? value.map(downloadRow).join('') : '';
@@ -377,8 +428,23 @@ async function openForm(item = null) {
                 const control = $('fields').querySelector('[name="' + key + '"]');
                 if (control) control.value = valueFor(item || {}, key);
             });
+            ['experiences', 'faqs', 'updates'].forEach(kind => {
+                const container = $('repeater-'+kind);
+                if (!container) return;
+                const translation = item?.application_translations?.find(row => row.locale === activeLocale);
+                container.innerHTML = (translation?.[kind] || []).map(entry => detailRow(kind, entry)).join('');
+                container.querySelectorAll('.detail-row').forEach(bindDetailRemove);
+            });
         });
         if (moduleName === 'applications') {
+            ['store_ratings', 'experiences', 'faqs', 'updates'].forEach(kind => {
+                const container = $('repeater-'+kind);
+                $('add-'+kind)?.addEventListener('click', () => {
+                    container.insertAdjacentHTML('beforeend', detailRow(kind));
+                    bindDetailRemove(container.lastElementChild);
+                });
+                container?.querySelectorAll('.detail-row').forEach(bindDetailRemove);
+            });
             const rows = $('download-rows');
             $('download-add')?.addEventListener('click', () => {
                 rows.insertAdjacentHTML('beforeend', downloadRow());
@@ -468,7 +534,7 @@ function formData() {
     const multiNames = MULTI_FIELDS;
     const formData = new FormData(form);
     for (const [key, value] of formData.entries()) {
-        if (key.startsWith('download_')) continue;
+        if (key.startsWith('download_') || key.startsWith('detail_')) continue;
         if (value instanceof File) {
             if (value.size) data[key] = value;
             continue;
@@ -509,6 +575,24 @@ function formData() {
             position:index,
             is_active:row.querySelector('[name="download_active"]').value === '1'
         })).filter(item => item.url);
+    }
+    if (moduleName === 'applications') {
+        const readRows = (kind, fields) => Array.from($('repeater-'+kind)?.querySelectorAll('.detail-row') || []).map((row, index) => {
+            const item = {position:index};
+            fields.forEach(field => {
+                const control = row.querySelector('[name="detail_'+field+'"]');
+                if (!control) return;
+                const value = control.value.trim();
+                if (field === 'rating' || field === 'total_votes') item[field] = value === '' ? null : Number(value);
+                else if (field === 'is_active') item[field] = value === '1';
+                else item[field] = value === '' ? null : value;
+            });
+            return item;
+        });
+        data.store_ratings = readRows('store_ratings', ['store','rating','total_votes','source_url']);
+        data.experiences = readRows('experiences', ['display_name','source_store','rating','body','is_active']);
+        data.faqs = readRows('faqs', ['question','answer','is_active']);
+        data.updates = readRows('updates', ['version','platform','title','body','released_at','is_active']);
     }
     for (const name of multiNames) {
         if (form.querySelector('[name="' + name + '"]')) data[name] = data[name] || [];
