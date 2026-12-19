@@ -33,6 +33,7 @@ input,select,textarea{font:inherit;padding:10px 12px;border:1px solid #dedfeb;bo
 <a href="{{ route('admin.module','categories') }}" class="{{ request()->route('module') === 'categories' ? 'active' : '' }}"><span class="nav-icon">▦</span>دسته‌بندی‌ها</a>
 <a href="{{ route('admin.module','menus') }}" class="{{ request()->route('module') === 'menus' ? 'active' : '' }}"><span class="nav-icon">☷</span>مدیریت منوها</a>
 <a href="{{ route('admin.module','settings') }}" class="{{ request()->route('module') === 'settings' ? 'active' : '' }}"><span class="nav-icon">⚙</span>تنظیمات سایت</a>
+<a href="{{ route('admin.module','application-reports') }}" class="{{ request()->route('module') === 'application-reports' ? 'active' : '' }}"><span class="nav-icon">✉</span>گزارش‌ها و پیشنهادها</a>
 </nav><div class="sidebar-spacer"></div><div class="sidebar-footer">AFPedia CMS<br>نسخه مدیریت محتوا</div>
 </aside>
 <section class="main"><header class="topbar"><div class="topbar-title">@yield('heading','پنل مدیریت')</div><div class="topbar-actions">
