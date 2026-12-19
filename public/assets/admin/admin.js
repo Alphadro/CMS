@@ -358,7 +358,7 @@ function renderField(field, item) {
     const required = ['locale', 'title', 'name', 'slug'].includes(key);
     return '<label>' + label + (required ? ' <span style="color:#b42318">*</span>' : '') + '<input name="' + key + '" type="' + type + '" '
         + (required ? 'required ' : '')
-        + (type === 'file' ? 'required accept="image/jpeg,image/png,image/webp,image/gif,audio/mpeg,audio/wav,audio/ogg,video/mp4,video/webm,application/pdf"' : 'value="' + escapeHtml(value) + '"') + '></label>';
+        + (type === 'file' ? 'required accept="image/jpeg,image/png,image/webp,image/gif,audio/*,video/mp4,video/webm,video/quicktime,application/pdf"' : 'value="' + escapeHtml(value) + '"') + '></label>';
 }
 
 async function openForm(item = null) {
