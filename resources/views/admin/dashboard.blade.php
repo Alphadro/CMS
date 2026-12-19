@@ -29,5 +29,6 @@ $statCards=[
 <a class="card quick-card" href="{{ route('admin.module','categories') }}"><span class="quick-icon" style="background:#fceafa;color:#c14b91">▦</span><span><strong>دسته‌بندی‌ها</strong><small>سامان‌دهی محتوا</small></span></a>
 <a class="card quick-card" href="{{ route('admin.module','menus') }}"><span class="quick-icon" style="background:#eee9ff;color:#6240d4">☷</span><span><strong>مدیریت منوها</strong><small>ساختار ناوبری سایت</small></span></a>
 <a class="card quick-card" href="{{ route('admin.module','settings') }}"><span class="quick-icon" style="background:#e6f1ff;color:#3274cb">⚙</span><span><strong>تنظیمات سایت</strong><small>اطلاعات و راه‌های ارتباطی</small></span></a>
+<a class="card quick-card" href="{{ route('admin.module','application-reports') }}"><span class="quick-icon" style="background:#fff0e5;color:#b45b25">✉</span><span><strong>گزارش‌ها و پیشنهادها</strong><small>رسیدگی به پیام‌های کاربران</small></span></a>
 </div>
 @endsection
