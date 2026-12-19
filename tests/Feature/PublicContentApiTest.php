@@ -130,6 +130,13 @@ final class PublicContentApiTest extends TestCase
             ->assertJsonPath('data.0.application_title', 'reportable-app')
             ->assertJsonPath('data.0.status', 'pending');
 
+        $this->actingAs($author)->getJson('/api/v1/admin/application-reports/'.$reportId)
+            ->assertOk()
+            ->assertJsonPath('data.id', $reportId)
+            ->assertJsonPath('data.application_title', 'reportable-app')
+            ->assertJsonPath('data.message', 'هنگام باز کردن برنامه خطا رخ می‌دهد.')
+            ->assertJsonPath('data.status', 'pending');
+
         $this->actingAs($author)->patchJson('/api/v1/admin/application-reports/'.$reportId, [
             'status' => 'resolved',
             'admin_note' => 'در نسخه بعدی اصلاح می‌شود.',
