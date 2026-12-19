@@ -19,7 +19,7 @@ final class CategoryController extends Controller
     public function index(Request $request): JsonResponse
     {
         $filters = $request->validate([
-            'scope' => ['sometimes', 'string', 'max:32'],
+            'scope' => ['sometimes', Rule::in(['content', 'application', 'audio', 'video'])],
             'is_active' => ['sometimes', 'boolean'],
             'locale' => ['sometimes', 'string', 'max:12'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
