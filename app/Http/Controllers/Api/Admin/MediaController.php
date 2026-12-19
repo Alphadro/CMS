@@ -103,7 +103,7 @@ final class MediaController extends Controller
                 'size' => $file->getSize(),
                 'uploaded_by' => $request->user()->getKey(),
             ]);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             Storage::disk($disk)->delete($path);
             throw $exception;
         }
