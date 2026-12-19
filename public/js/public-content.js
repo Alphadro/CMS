@@ -76,7 +76,10 @@
         return '<img class="detail-image" src="'+esc(url)+'" alt="'+esc(item.title)+'">';
     };
     const renderApplicationExtras = item => {
-        let html = '<section class="application-facts"><dl>';
+        let html = '';
+        const iconUrl = safeUrl(item.icon?.url);
+        if (iconUrl) html += '<div class="application-detail-icon"><img src="'+esc(iconUrl)+'" alt="'+esc(item.title || 'آیکون اپلیکیشن')+'" loading="lazy"></div>';
+        html += '<section class="application-facts"><dl>';
         [['توسعه‌دهنده',item.developer_name],['نسخه',item.version],['شناسه بسته',item.package_identifier],['سیستم‌عامل',Array.isArray(item.platforms)?item.platforms.join('، '):''],['تعداد نصب',item.installation_count],['بازدید',item.view_count]].forEach(([label,value])=>{if(value !== null && value !== undefined && value !== '') html += '<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>';});
         html += '</dl></section>';
         if (item.description) html += '<section class="detail-extra"><h2>معرفی اپلیکیشن</h2><div>'+cleanHtml(item.description)+'</div></section>';
