@@ -124,9 +124,7 @@ function escapeHtml(value) {
 
 function selectedTranslation(item, key) {
     const locale = $('fields')?.querySelector('[name="locale"]')?.value || 'fa';
-    return item.translations?.find(row => row.locale === locale)?.[key]
-        ?? item.translations?.[0]?.[key]
-        ?? '';
+    return item.translations?.find(row => row.locale === locale)?.[key] ?? '';
 }
 
 function valueFor(item, key) {
@@ -143,17 +141,15 @@ function valueFor(item, key) {
     if (key === 'downloads') return item.downloads || [];
     if (key === 'technical_info') return JSON.stringify(
         item.application_translations?.find(row => row.locale === ($('fields')?.querySelector('[name="locale"]')?.value || 'fa'))?.technical_info
-            ?? item.application_translations?.[0]?.technical_info ?? {}, null, 2);
+            ?? {}, null, 2);
     if (key === 'description' && moduleName === 'applications') {
         const locale = $('fields')?.querySelector('[name="locale"]')?.value || 'fa';
-        const translation = item.application_translations?.find(row => row.locale === locale)
-            || item.application_translations?.[0];
+        const translation = item.application_translations?.find(row => row.locale === locale);
         return translation?.description ?? '';
     }
     if (key === 'prayer_text' || key === 'privacy_policy') {
         const locale = $('fields')?.querySelector('[name="locale"]')?.value || 'fa';
-        const translation = item.application_translations?.find(row => row.locale === locale)
-            || item.application_translations?.[0];
+        const translation = item.application_translations?.find(row => row.locale === locale);
         return translation?.[key] ?? '';
     }
     if (key === 'platforms') return Array.isArray(item[key]) ? item[key].join(', ') : (item[key] ?? '');
@@ -371,6 +367,14 @@ async function openForm(item = null) {
         $('editor').hidden = false;
         $('form-title').textContent = item ? 'ویرایش مورد' : 'ایجاد مورد جدید';
         $('fields').innerHTML = cfg.fields.map(field => renderField(field, item)).join('');
+        const localeInput = $('fields').querySelector('[name="locale"]');
+        if (localeInput) localeInput.addEventListener('change', () => {
+            const translatedFields = ['title','slug','excerpt','body','seo_title','seo_description','name','description','prayer_text','privacy_policy','technical_info','status'];
+            translatedFields.forEach(key => {
+                const control = $('fields').querySelector('[name="' + key + '"]');
+                if (control) control.value = valueFor(item || {}, key);
+            });
+        });
         if (moduleName === 'applications') {
             const rows = $('download-rows');
             $('download-add')?.addEventListener('click', () => {
