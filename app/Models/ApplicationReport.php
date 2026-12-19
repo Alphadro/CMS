@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ApplicationReport extends Model
 {
     protected $fillable = [
-        'application_id', 'type', 'name', 'email', 'message', 'status',
+        'application_id', 'locale', 'type', 'name', 'email', 'message', 'status',
         'admin_note', 'reviewed_by', 'reviewed_at',
     ];
 
