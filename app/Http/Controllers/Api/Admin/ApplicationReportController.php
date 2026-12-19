@@ -48,7 +48,7 @@ final class ApplicationReportController extends Controller
         $report = ApplicationReport::query()->findOrFail($id);
         $report->fill([
             'status' => $data['status'],
-            'admin_note' => $data['admin_note'] ?? $report->admin_note,
+            'admin_note' => array_key_exists('admin_note', $data) ? $data['admin_note'] : $report->admin_note,
             'reviewed_by' => $data['status'] === 'pending' ? null : $request->user()->getKey(),
             'reviewed_at' => $data['status'] === 'pending' ? null : now(),
         ])->save();
