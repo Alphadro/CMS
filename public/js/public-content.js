@@ -86,7 +86,17 @@
         if (item.audio?.length) html += '<section class="detail-extra"><h2>فایل‌های صوتی</h2>'+item.audio.map(x=>{const u=safeUrl(x.url);return u?'<audio class="detail-player" controls preload="none" src="'+esc(u)+'"></audio>':'';}).join('')+'</section>';
         if (item.downloads?.length) html += '<section class="detail-extra"><h2>دریافت اپلیکیشن</h2><div class="download-list">'+item.downloads.map(d=>{const u=safeUrl(d.url);return u?'<a class="button button-outline" href="'+esc(u)+'" rel="noopener noreferrer" target="_blank">'+esc(d.label || d.platform || d.store || 'دریافت')+'</a>':'';}).join(' ')+'</div></section>';
         if (item.privacy_policy) html += '<section class="detail-extra"><h2>حریم خصوصی</h2><div>'+cleanHtml(item.privacy_policy)+'</div></section>';
-        if (item.technical_info) html += '<section class="detail-extra"><h2>اطلاعات فنی</h2><div>'+cleanHtml(item.technical_info)+'</div></section>';
+        if (item.technical_info) {
+            const technical = typeof item.technical_info === 'object' && item.technical_info !== null
+                ? Object.entries(item.technical_info)
+                : [['اطلاعات', item.technical_info]];
+            const rows = technical.map(([key, value]) => {
+                const display = Array.isArray(value) ? value.join('، ')
+                    : (value && typeof value === 'object' ? JSON.stringify(value) : String(value ?? ''));
+                return '<div><dt>'+esc(key)+'</dt><dd>'+esc(display)+'</dd></div>';
+            }).join('');
+            html += '<section class="detail-extra"><h2>اطلاعات فنی</h2><dl class="application-technical-info">'+rows+'</dl></section>';
+        }
         if (Array.isArray(item.related_applications) && item.related_applications.length) html += '<section class="detail-extra"><h2>اپلیکیشن‌های دیگر یافاطمه</h2><div class="cards">'+item.related_applications.map(app=>'<article class="content-card"><a href="/applications/'+encodeURIComponent(app.slug || '')+'">'+(app.icon?.url?'<img class="card-image" src="'+esc(safeUrl(app.icon.url))+'" alt="" loading="lazy">':'<div class="card-image">✿</div>')+'<div class="card-body"><h3>'+esc(app.title || '')+'</h3><p>'+esc(app.excerpt || '')+'</p></div></a></article>').join('')+'</div></section>';
         return html;
     };
