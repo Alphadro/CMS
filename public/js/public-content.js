@@ -150,8 +150,24 @@
             });
         } catch (_) { /* Category filter remains available with the all option. */ }
     }
+    let listingPage = 1;
+    let listingLastPage = 1;
+    let listingItems = [];
+    function renderListing() {
+        const term = ($('content-search')?.value || '').trim().toLocaleLowerCase();
+        const visible = listingItems.filter(item => !term || [item.title, item.excerpt, item.description]
+            .some(value => String(value || '').toLocaleLowerCase().includes(term)));
+        $('content-list').innerHTML = visible.length ? visible.map(formatCard).join('') : '<div class="empty-state">موردی در این صفحه با عبارت جست‌وجو‌شده پیدا نشد.</div>';
+        const pager = $('content-pagination');
+        if (!pager) return;
+        pager.innerHTML = '<span>صفحه ' + listingPage + ' از ' + listingLastPage + '</span>'
+            + '<div><button type="button" class="button button-outline" id="content-prev" ' + (listingPage <= 1 ? 'disabled' : '') + '>قبلی</button> '
+            + '<button type="button" class="button button-outline" id="content-next" ' + (listingPage >= listingLastPage ? 'disabled' : '') + '>بعدی</button></div>';
+        $('content-prev')?.addEventListener('click', () => { if (listingPage > 1) { listingPage--; loadListing(); } });
+        $('content-next')?.addEventListener('click', () => { if (listingPage < listingLastPage) { listingPage++; loadListing(); } });
+    }
     async function loadListing() {
-        const params = new URLSearchParams({locale, per_page:'30'});
+        const params = new URLSearchParams({locale, per_page:'30', page:String(listingPage)});
         if (current.kind === 'media') {
             const type = $('media-type')?.value || '';
             const category = $('media-category')?.value || '';
@@ -162,8 +178,11 @@
         }
         try {
             const result = await request(current.endpoint+'?'+params.toString());
-            const items = Array.isArray(result.data) ? result.data : [];
-            $('content-list').innerHTML = items.length ? items.map(formatCard).join('') : '<div class="empty-state">محتوای منتشرشده‌ای برای نمایش وجود ندارد.</div>';
+            listingItems = Array.isArray(result.data) ? result.data : [];
+            listingPage = Number(result.meta?.current_page || listingPage);
+            listingLastPage = Math.max(1, Number(result.meta?.last_page || 1));
+            if (listingPage > listingLastPage) { listingPage = listingLastPage; return loadListing(); }
+            renderListing();
         } catch (_) { fail('بارگذاری محتوا با مشکل روبه‌رو شد. لطفاً کمی بعد دوباره تلاش کنید.'); }
     }
     async function init() {
@@ -181,6 +200,9 @@
                 await loadMediaCategories();
                 ['media-type','media-category','media-sort'].forEach(id => $(id).addEventListener('change', loadListing));
             }
+            $('content-search-wrap').hidden = false;
+            $('content-search').addEventListener('input', renderListing);
+            $('content-search').addEventListener('keydown', event => { if (event.key === 'Escape') { event.target.value = ''; renderListing(); } });
             await loadListing();
             return;
         }
