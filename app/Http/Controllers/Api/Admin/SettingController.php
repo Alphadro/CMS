@@ -31,13 +31,26 @@ final class SettingController extends Controller
 
         DB::transaction(function () use ($data): void {
             foreach ($data['settings'] as $key => $value) {
-                if (! is_string($key) || ! preg_match('/^public\\.[a-z][a-z0-9_.-]{0,119}$/', $key)) {
+                if (! is_string($key) || ! preg_match('/^public\.[a-z][a-z0-9_.-]{0,119}$/', $key)) {
                     throw ValidationException::withMessages([
                         'settings' => ['Only public site settings can be managed from the CMS panel. Store secrets in server environment configuration.'],
                     ]);
                 }
 
-                if ($key === 'public.logo_media_id' && $value !== null) {
+                // An empty logo selection means "remove the logo"; do not write SQL NULL
+                // into the non-null settings.value column.
+                if ($key === 'public.logo_media_id' && ($value === null || $value === '')) {
+                    Setting::query()->where('key', $key)->delete();
+                    continue;
+                }
+
+                // Null means the client did not provide a usable value for this optional
+                // field. Preserve the stored value; an explicit empty string clears it.
+                if ($value === null) {
+                    continue;
+                }
+
+                if ($key === 'public.logo_media_id') {
                     $logoId = filter_var($value, FILTER_VALIDATE_INT);
                     if ($logoId === false || $logoId < 1
                         || ! Media::query()->where('mime_type', 'like', 'image/%')->whereKey($logoId)->exists()) {
@@ -47,9 +60,9 @@ final class SettingController extends Controller
                     }
                 }
 
-                if (! is_null($value) && ! is_scalar($value)) {
+                if (! is_scalar($value)) {
                     throw ValidationException::withMessages([
-                        "settings.{$key}" => ['A site setting must be a scalar value or null.'],
+                        "settings.{$key}" => ['A site setting must be a scalar value.'],
                     ]);
                 }
 
