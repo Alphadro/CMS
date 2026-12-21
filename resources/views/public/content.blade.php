@@ -23,7 +23,13 @@
             <label>دسته‌بندی <select id="media-category"><option value="">همه دسته‌ها</option></select></label>
             <label>مرتب‌سازی <select id="media-sort"><option value="manual">پیش‌فرض</option><option value="latest">جدیدترین</option><option value="oldest">قدیمی‌ترین</option><option value="title">عنوان</option></select></label>
         </div>
+        <div id="content-search-wrap" class="media-filters" hidden>
+            <label>جست‌وجو در محتوای همین صفحه
+                <input id="content-search" type="search" autocomplete="off" placeholder="عنوان یا خلاصه محتوا...">
+            </label>
+        </div>
         <div id="content-list" class="cards" aria-live="polite"><div class="empty-state skeleton">در حال دریافت اطلاعات...</div></div>
+        <nav id="content-pagination" class="content-pagination" aria-label="صفحه‌بندی محتوا"></nav>
         <article id="content-detail" class="public-detail" hidden></article>
     </main>
     <footer class="footer"><div class="container"><div class="footer-grid"><div><a class="brand" href="/" style="color:#fff"><span class="brand-mark">۞</span><span>یافاطمه</span></a><p>روایتی برای زندگی بهتر؛ همراه شما در مسیر معرفت و فرهنگ.</p></div><div><h3>دسترسی سریع</h3><div class="footer-links"><a href="/">صفحه اصلی</a><a href="/applications">اپلیکیشن‌ها</a><a href="/audio-video">آرشیو رسانه</a></div></div><div><h3>ارتباط با ما</h3><div class="footer-links" id="footer-contact"><span>اطلاعات تماس ثبت نشده است.</span></div></div></div><div class="copyright">تمامی حقوق این وب‌سایت متعلق به مجموعه یافاطمه است.</div></div></footer>

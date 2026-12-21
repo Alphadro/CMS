@@ -57,13 +57,23 @@
                         footerEmail.textContent = email;
                     }
                 }
+                const logoUrl = safeUrl(data.logo_url);
+                if (logoUrl) document.querySelectorAll('.brand-mark').forEach(node => {
+                    node.innerHTML = '<img src="'+esc(logoUrl)+'" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:inherit">';
+                });
                 if (data.site_name) document.getElementById('site-name').textContent = data.site_name;
                 if (data.hero_title) document.getElementById('hero-title').textContent = data.hero_title;
                 if (data.hero_subtitle) document.getElementById('hero-subtitle').textContent = data.hero_subtitle;
                 if (data.about_text) document.getElementById('about-text').textContent = data.about_text;
                 const items = menuResult.status === 'fulfilled' ? menuResult.value?.data?.items : null;
                 if (Array.isArray(items) && items.length) {
-                    const html = items.map(item => '<a href="' + esc(safeUrl(item.url)) + '">' + esc(item.label) + '</a>').join('');
+                    const flattenMenu = (nodes, depth = 0) => nodes.flatMap(item => [
+                        {item, depth},
+                        ...flattenMenu(Array.isArray(item.children) ? item.children : [], depth + 1)
+                    ]);
+                    const html = flattenMenu(items).map(({item, depth}) =>
+                        '<a href="' + esc(safeUrl(item.url)) + '" style="padding-inline-start:' + Math.min(depth, 4) * 10 + 'px">' + esc(item.label) + '</a>'
+                    ).join('');
                     document.getElementById('desktop-menu').innerHTML = html;
                     document.getElementById('mobile-menu').innerHTML = html;
                 }

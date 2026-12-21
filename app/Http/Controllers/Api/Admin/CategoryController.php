@@ -19,7 +19,7 @@ final class CategoryController extends Controller
     public function index(Request $request): JsonResponse
     {
         $filters = $request->validate([
-            'scope' => ['sometimes', 'string', 'max:32'],
+            'scope' => ['sometimes', Rule::in(['content', 'application', 'audio', 'video'])],
             'is_active' => ['sometimes', 'boolean'],
             'locale' => ['sometimes', 'string', 'max:12'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
@@ -131,8 +131,12 @@ final class CategoryController extends Controller
         ]);
         $query = $category->contents()->with('translations')->orderBy('contents.id');
         if (isset($filters['type'])) $query->where('contents.type', $filters['type']);
-        if (isset($filters['status'])) $query->whereHas('translations', fn ($q) => $q->where('status', $filters['status']));
-        if (isset($filters['locale'])) $query->whereHas('translations', fn ($q) => $q->where('locale', $filters['locale']));
+        if (isset($filters['locale']) || isset($filters['status'])) {
+            $query->whereHas('translations', function ($translations) use ($filters): void {
+                if (isset($filters['locale'])) $translations->where('locale', $filters['locale']);
+                if (isset($filters['status'])) $translations->where('status', $filters['status']);
+            });
+        }
         $items = $query->paginate($filters['per_page'] ?? 15);
         return response()->json([
             'data' => $items->getCollection()->map(fn (Content $content) => [
@@ -157,7 +161,7 @@ final class CategoryController extends Controller
             'slug' => [$creating ? 'required' : 'sometimes', 'string', 'max:180', $slug],
             'description' => ['sometimes', 'nullable', 'string'],
             'parent_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id', ...($category ? [Rule::notIn([$category->getKey()])] : [])],
-            'scope' => ['sometimes', 'string', 'max:32'],
+            'scope' => ['sometimes', Rule::in(['content', 'application', 'audio', 'video'])],
             'position' => ['sometimes', 'integer', 'min:0'],
             'is_active' => ['sometimes', 'boolean'],
         ]);

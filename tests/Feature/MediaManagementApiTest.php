@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Models\Content;
 use App\Models\Media;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -93,10 +94,31 @@ final class MediaManagementApiTest extends TestCase
 
         $this->actingAs($author)->deleteJson('/api/v1/admin/media/'.$media->id)
             ->assertStatus(409)
-            ->assertJsonPath('message', 'This media item is attached to content and cannot be deleted.');
+            ->assertJsonPath('message', 'This media item is referenced by content or site settings and cannot be deleted.');
 
         Storage::disk('public')->assertExists($media->path);
         $this->assertDatabaseHas('media', ['id' => $media->id]);
+    }
+
+    public function test_media_configured_as_site_logo_cannot_be_deleted(): void
+    {
+        $author = $this->userWithRole(UserRole::Author);
+        $media = Media::query()->create([
+            'disk' => 'public',
+            'path' => 'media/site-logo.png',
+            'original_name' => 'site-logo.png',
+            'mime_type' => 'image/png',
+            'size' => 100,
+            'uploaded_by' => $author->id,
+        ]);
+        Storage::disk('public')->put($media->path, 'image-bytes');
+        Setting::query()->create(['key' => 'public.logo_media_id', 'value' => $media->getKey()]);
+
+        $this->actingAs($author)->deleteJson('/api/v1/admin/media/'.$media->getKey())
+            ->assertStatus(409);
+
+        Storage::disk('public')->assertExists($media->path);
+        $this->assertDatabaseHas('media', ['id' => $media->getKey()]);
     }
 
     public function test_media_endpoints_require_authentication_and_active_content_editor_role(): void

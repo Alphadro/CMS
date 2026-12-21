@@ -4,18 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Models\Media;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class SettingController extends Controller
 {
     public function index(): JsonResponse
     {
         return response()->json([
-            'data' => Setting::query()->orderBy('key')->get()->mapWithKeys(
+            'data' => Setting::query()->where('key', 'like', 'public.%')->orderBy('key')->get()->mapWithKeys(
                 fn (Setting $setting) => [$setting->key => $setting->value]
             ),
         ]);
@@ -25,12 +27,37 @@ final class SettingController extends Controller
     {
         $data = $request->validate([
             'settings' => ['required', 'array', 'min:1', 'max:100'],
-            'settings.*' => ['present'],
         ]);
 
         DB::transaction(function () use ($data): void {
             foreach ($data['settings'] as $key => $value) {
-                abort_if(! is_string($key) || ! preg_match('/^[a-z][a-z0-9_.-]{0,119}$/', $key), 422, 'Invalid setting key.');
+                if (! is_string($key) || ! preg_match('/^public\\.[a-z][a-z0-9_.-]{0,119}$/', $key)) {
+                    throw ValidationException::withMessages([
+                        'settings' => ['Only public site settings can be managed from the CMS panel. Store secrets in server environment configuration.'],
+                    ]);
+                }
+
+                if ($key === 'public.logo_media_id' && $value !== null) {
+                    $logoId = filter_var($value, FILTER_VALIDATE_INT);
+                    if ($logoId === false || $logoId < 1
+                        || ! Media::query()->where('mime_type', 'like', 'image/%')->whereKey($logoId)->exists()) {
+                        throw ValidationException::withMessages([
+                            "settings.{$key}" => ['The site logo must reference an existing image in the media library.'],
+                        ]);
+                    }
+                }
+
+                if (! is_null($value) && ! is_scalar($value)) {
+                    throw ValidationException::withMessages([
+                        "settings.{$key}" => ['A site setting must be a scalar value or null.'],
+                    ]);
+                }
+
+                if (is_string($value) && mb_strlen($value) > 10000) {
+                    throw ValidationException::withMessages([
+                        "settings.{$key}" => ['A site setting cannot exceed 10,000 characters.'],
+                    ]);
+                }
 
                 Setting::query()->updateOrCreate(
                     ['key' => $key],

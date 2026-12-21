@@ -49,7 +49,29 @@ final class PublicContentApiTest extends TestCase
         $application = $appContent->application()->create([
             'developer_name' => 'AFPedia', 'version' => '1.0.0', 'platforms' => ['android'],
         ]);
-        $application->translations()->create(['locale' => 'fa', 'description' => 'توضیح عمومی']);
+        $applicationTranslation = $application->translations()->create([
+            'locale' => 'fa',
+            'description' => 'توضیح عمومی',
+            'technical_info' => ['minimum_os' => 'Android 10'],
+        ]);
+        $application->storeRatings()->create([
+            'store' => 'google_play', 'rating' => 4.8, 'total_votes' => 120,
+            'source_url' => 'https://play.google.com/store/apps/details?id=org.example.app',
+        ]);
+        $applicationTranslation->experiences()->create([
+            'display_name' => 'کاربر نمونه', 'source_store' => 'google_play',
+            'rating' => 5, 'body' => 'تجربه مثبت', 'is_active' => true,
+        ]);
+        $applicationTranslation->faqs()->create([
+            'question' => 'چگونه نصب کنم؟', 'answer' => 'از فروشگاه دریافت کنید.', 'is_active' => true,
+        ]);
+        $applicationTranslation->faqs()->create([
+            'question' => 'پرسش غیرفعال', 'answer' => 'نباید نمایش داده شود.', 'is_active' => false,
+        ]);
+        $applicationTranslation->updates()->create([
+            'version' => '1.1.0', 'platform' => 'android', 'title' => 'رفع اشکال',
+            'body' => 'چند ایراد برطرف شد.', 'released_at' => '2026-12-01', 'is_active' => true,
+        ]);
         $application->downloads()->create([
             'store' => 'official', 'url' => 'https://example.org/download', 'is_active' => true,
         ]);
@@ -68,11 +90,68 @@ final class PublicContentApiTest extends TestCase
             ->assertJsonCount(1, 'data.0.downloads');
 
         $this->getJson('/api/v1/public/applications/public-app?locale=fa')
-            ->assertOk()->assertJsonPath('data.id', $application->getKey());
+            ->assertOk()
+            ->assertJsonPath('data.id', $application->getKey())
+            ->assertJsonPath('data.technical_info.minimum_os', 'Android 10')
+            ->assertJsonPath('data.store_ratings.0.store', 'google_play')
+            ->assertJsonPath('data.experiences.0.display_name', 'کاربر نمونه')
+            ->assertJsonCount(1, 'data.faqs')
+            ->assertJsonPath('data.updates.0.version', '1.1.0');
 
         $this->getJson('/api/v1/public/applications/public-app/content?locale=fa')
             ->assertOk()->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.slug', 'public-audio');
+    }
+
+    public function test_application_report_form_stores_submission_and_admin_can_resolve_it(): void
+    {
+        $author = $this->author();
+        $content = $this->content($author, 'application', 'reportable-app', 'published', 'fa');
+        $content->translations()->create([
+            'locale' => 'en', 'title' => 'Reportable App', 'slug' => 'reportable-app-en',
+            'status' => 'published', 'published_at' => now(),
+        ]);
+        $application = $content->application()->create([]);
+        $application->translations()->create(['locale' => 'fa']);
+
+        $submitted = $this->postJson('/api/v1/public/applications/reportable-app-en/reports', [
+            'locale' => 'en',
+            'type' => 'error',
+            'name' => 'کاربر',
+            'email' => 'user@example.org',
+            'message' => 'هنگام باز کردن برنامه خطا رخ می‌دهد.',
+        ])->assertCreated()
+            ->assertJsonPath('data.status', 'received');
+
+        $reportId = $submitted->json('data.id');
+        $this->assertDatabaseHas('application_reports', [
+            'id' => $reportId, 'application_id' => $application->getKey(),
+            'type' => 'error', 'status' => 'pending',
+        ]);
+
+        $this->actingAs($author)->getJson('/api/v1/admin/application-reports')
+            ->assertOk()
+            ->assertJsonPath('data.0.application_title', 'Reportable App')
+            ->assertJsonPath('data.0.locale', 'en')
+            ->assertJsonPath('data.0.status', 'pending');
+
+        $this->actingAs($author)->getJson('/api/v1/admin/application-reports/'.$reportId)
+            ->assertOk()
+            ->assertJsonPath('data.id', $reportId)
+            ->assertJsonPath('data.application_title', 'Reportable App')
+            ->assertJsonPath('data.locale', 'en')
+            ->assertJsonPath('data.message', 'هنگام باز کردن برنامه خطا رخ می‌دهد.')
+            ->assertJsonPath('data.status', 'pending');
+
+        $this->actingAs($author)->patchJson('/api/v1/admin/application-reports/'.$reportId, [
+            'status' => 'resolved',
+            'admin_note' => 'در نسخه بعدی اصلاح می‌شود.',
+        ])->assertOk()
+            ->assertJsonPath('data.status', 'resolved');
+
+        $this->assertDatabaseHas('application_reports', [
+            'id' => $reportId, 'status' => 'resolved', 'reviewed_by' => $author->getKey(),
+        ]);
     }
 
     public function test_public_audio_video_list_and_detail_return_only_published_content(): void

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Application\Categories\CategoryService;
 use App\Application\Content\ContentPublicationService;
 use App\Models\Application;
+use App\Models\ApplicationTranslation;
 use App\Models\Content;
 use App\Models\ContentTranslation;
 use App\Models\Media;
@@ -23,7 +24,7 @@ final class ApplicationController extends Controller
     /** Media roles owned by the application profile (other roles on the content are left untouched). */
     private const MEDIA_ROLES = ['icon', 'screenshot', 'prayer_pdf', 'audio'];
 
-    private const RELATIONS = ['content.translations', 'content.media', 'content.categories', 'translations', 'downloads'];
+    private const RELATIONS = ['content.translations', 'content.media', 'content.categories', 'translations.experiences', 'translations.faqs', 'translations.updates', 'downloads', 'storeRatings'];
 
     public function index(Request $request): JsonResponse
     {
@@ -84,8 +85,10 @@ final class ApplicationController extends Controller
             ]);
 
             $application = $content->application()->create($this->applicationAttributes($data));
-            $application->translations()->create($this->translationAttributes($data, $application->getKey()));
+            $applicationTranslation = $application->translations()->create($this->translationAttributes($data, $application->getKey()));
             $this->replaceDownloads($application, $data['downloads'] ?? []);
+            $this->replaceStoreRatings($application, $data['store_ratings'] ?? []);
+            $this->replaceTranslationDetails($applicationTranslation, $data);
             if (array_key_exists('media', $data)) {
                 $this->replaceMedia($application, $data['media']);
             }
@@ -154,8 +157,13 @@ final class ApplicationController extends Controller
                     'description', 'prayer_text', 'privacy_policy', 'technical_info',
                 ])->all())->save();
             } else {
-                $application->translations()->create($translationAttributes);
+                $applicationTranslation = $application->translations()->create($translationAttributes);
             }
+
+            if (array_key_exists('store_ratings', $data)) {
+                $this->replaceStoreRatings($application, $data['store_ratings']);
+            }
+            $this->replaceTranslationDetails($applicationTranslation, $data);
 
             if (array_key_exists('downloads', $data)) {
                 $this->replaceDownloads($application, $data['downloads']);
@@ -222,12 +230,38 @@ final class ApplicationController extends Controller
             'prayer_text' => ['sometimes', 'nullable', 'string'],
             'privacy_policy' => ['sometimes', 'nullable', 'string'],
             'technical_info' => ['sometimes', 'nullable', 'array'],
+            'store_ratings' => ['sometimes', 'array', 'max:20'],
+            'store_ratings.*.store' => ['required_with:store_ratings', Rule::in(['google_play', 'app_store', 'cafe_bazaar', 'direct', 'official', 'other']), 'distinct'],
+            'store_ratings.*.rating' => ['required_with:store_ratings', 'numeric', 'between:0,5'],
+            'store_ratings.*.total_votes' => ['nullable', 'integer', 'min:0'],
+            'store_ratings.*.source_url' => ['nullable', 'string', 'max:2048'],
+            'store_ratings.*.position' => ['sometimes', 'integer', 'min:0'],
+            'experiences' => ['sometimes', 'array', 'max:100'],
+            'experiences.*.display_name' => ['required_with:experiences', 'string', 'max:120'],
+            'experiences.*.source_store' => ['nullable', Rule::in(['google_play', 'app_store', 'cafe_bazaar', 'direct', 'official', 'other'])],
+            'experiences.*.rating' => ['nullable', 'numeric', 'between:0,5'],
+            'experiences.*.body' => ['required_with:experiences', 'string', 'max:5000'],
+            'experiences.*.is_active' => ['sometimes', 'boolean'],
+            'experiences.*.position' => ['sometimes', 'integer', 'min:0'],
+            'faqs' => ['sometimes', 'array', 'max:50'],
+            'faqs.*.question' => ['required_with:faqs', 'string', 'max:255'],
+            'faqs.*.answer' => ['required_with:faqs', 'string', 'max:10000'],
+            'faqs.*.is_active' => ['sometimes', 'boolean'],
+            'faqs.*.position' => ['sometimes', 'integer', 'min:0'],
+            'updates' => ['sometimes', 'array', 'max:50'],
+            'updates.*.version' => ['required_with:updates', 'string', 'max:80'],
+            'updates.*.platform' => ['nullable', 'string', 'max:32'],
+            'updates.*.title' => ['required_with:updates', 'string', 'max:255'],
+            'updates.*.body' => ['required_with:updates', 'string', 'max:10000'],
+            'updates.*.released_at' => ['nullable', 'date'],
+            'updates.*.is_active' => ['sometimes', 'boolean'],
+            'updates.*.position' => ['sometimes', 'integer', 'min:0'],
             'status' => ['sometimes', Rule::in(['draft', 'published'])],
             'downloads' => ['sometimes', 'array'],
             'downloads.*.store' => ['required_with:downloads', 'string', 'max:32'],
             'downloads.*.platform' => ['nullable', 'string', 'max:32'],
             'downloads.*.label' => ['nullable', 'string', 'max:120'],
-            'downloads.*.url' => ['required_with:downloads', 'url', 'max:2048'],
+            'downloads.*.url' => ['required_with:downloads', 'string', 'max:2048'],
             'downloads.*.position' => ['sometimes', 'integer', 'min:0'],
             'downloads.*.is_active' => ['sometimes', 'boolean'],
             'category_ids' => ['sometimes', 'array'],
@@ -240,11 +274,43 @@ final class ApplicationController extends Controller
 
         $data = $request->validate($rules);
 
+        foreach ($data['downloads'] ?? [] as $index => $download) {
+            if (! $this->isValidDownloadUrl($download['store'], $download['url'])) {
+                throw ValidationException::withMessages([
+                    "downloads.{$index}.url" => ['External store links must use HTTPS. Direct downloads may also use a safe site-relative path.'],
+                ]);
+            }
+        }
+        foreach ($data['store_ratings'] ?? [] as $index => $rating) {
+            if (! empty($rating['source_url']) && ! $this->isValidDownloadUrl('external', $rating['source_url'])) {
+                throw ValidationException::withMessages([
+                    "store_ratings.{$index}.source_url" => ['Rating source links must use HTTPS.'],
+                ]);
+            }
+        }
+
         if (array_key_exists('media', $data)) {
             $this->assertMediaMatchesRoles($data['media']);
         }
 
         return $data;
+    }
+
+    private function isValidDownloadUrl(string $store, string $url): bool
+    {
+        if (preg_match('/[\\x00-\\x1F\\x7F]/', $url) === 1 || str_contains($url, '\\')) {
+            return false;
+        }
+
+        if ($store === 'direct' && str_starts_with($url, '/') && ! str_starts_with($url, '//')) {
+            return true;
+        }
+
+        $parts = parse_url($url);
+
+        return is_array($parts)
+            && strtolower((string) ($parts['scheme'] ?? '')) === 'https'
+            && ! empty($parts['host']);
     }
 
     private function applicationAttributes(array $data): array
@@ -265,6 +331,64 @@ final class ApplicationController extends Controller
             'privacy_policy' => $data['privacy_policy'] ?? null,
             'technical_info' => $data['technical_info'] ?? null,
         ];
+    }
+
+    private function replaceStoreRatings(Application $application, array $ratings): void
+    {
+        $application->storeRatings()->delete();
+        foreach (array_values($ratings) as $index => $rating) {
+            $application->storeRatings()->create([
+                'store' => $rating['store'],
+                'rating' => $rating['rating'],
+                'total_votes' => $rating['total_votes'] ?? null,
+                'source_url' => $rating['source_url'] ?? null,
+                'position' => $rating['position'] ?? $index,
+            ]);
+        }
+    }
+
+    private function replaceTranslationDetails(ApplicationTranslation $translation, array $data): void
+    {
+        if (array_key_exists('experiences', $data)) {
+            $translation->experiences()->delete();
+            foreach (array_values($data['experiences']) as $index => $experience) {
+                $translation->experiences()->create([
+                    'display_name' => $experience['display_name'],
+                    'source_store' => $experience['source_store'] ?? null,
+                    'rating' => $experience['rating'] ?? null,
+                    'body' => $experience['body'],
+                    'is_active' => $experience['is_active'] ?? true,
+                    'position' => $experience['position'] ?? $index,
+                ]);
+            }
+        }
+
+        if (array_key_exists('faqs', $data)) {
+            $translation->faqs()->delete();
+            foreach (array_values($data['faqs']) as $index => $faq) {
+                $translation->faqs()->create([
+                    'question' => $faq['question'],
+                    'answer' => $faq['answer'],
+                    'is_active' => $faq['is_active'] ?? true,
+                    'position' => $faq['position'] ?? $index,
+                ]);
+            }
+        }
+
+        if (array_key_exists('updates', $data)) {
+            $translation->updates()->delete();
+            foreach (array_values($data['updates']) as $index => $update) {
+                $translation->updates()->create([
+                    'version' => $update['version'],
+                    'platform' => $update['platform'] ?? null,
+                    'title' => $update['title'],
+                    'body' => $update['body'],
+                    'released_at' => $update['released_at'] ?? null,
+                    'is_active' => $update['is_active'] ?? true,
+                    'position' => $update['position'] ?? $index,
+                ]);
+            }
+        }
     }
 
     private function replaceDownloads(Application $application, array $downloads): void
@@ -368,6 +492,25 @@ final class ApplicationController extends Controller
                 'prayer_text' => $translation->prayer_text,
                 'privacy_policy' => $translation->privacy_policy,
                 'technical_info' => $translation->technical_info,
+                'experiences' => $translation->experiences->map(fn ($item) => [
+                    'id' => $item->getKey(), 'display_name' => $item->display_name,
+                    'source_store' => $item->source_store, 'rating' => $item->rating,
+                    'body' => $item->body, 'is_active' => $item->is_active, 'position' => $item->position,
+                ])->values(),
+                'faqs' => $translation->faqs->map(fn ($item) => [
+                    'id' => $item->getKey(), 'question' => $item->question,
+                    'answer' => $item->answer, 'is_active' => $item->is_active, 'position' => $item->position,
+                ])->values(),
+                'updates' => $translation->updates->map(fn ($item) => [
+                    'id' => $item->getKey(), 'version' => $item->version, 'platform' => $item->platform,
+                    'title' => $item->title, 'body' => $item->body,
+                    'released_at' => $item->released_at?->toDateString(),
+                    'is_active' => $item->is_active, 'position' => $item->position,
+                ])->values(),
+            ])->values(),
+            'store_ratings' => $application->storeRatings->map(fn ($item) => [
+                'id' => $item->getKey(), 'store' => $item->store, 'rating' => $item->rating,
+                'total_votes' => $item->total_votes, 'source_url' => $item->source_url, 'position' => $item->position,
             ])->values(),
             'developer_name' => $application->developer_name,
             'version' => $application->version,

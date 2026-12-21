@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Models\ContentTranslation;
 use App\Models\Menu;
 use App\Models\MenuItem;
 use Illuminate\Http\JsonResponse;
@@ -69,7 +70,7 @@ final class MenuController extends Controller
 
     private function validateMenu(Request $request, ?Menu $menu = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:160'],
             'locale' => [
                 'required', 'string', 'max:12',
@@ -83,6 +84,49 @@ final class MenuController extends Controller
             'items.*.position' => ['sometimes', 'integer', 'min:0'],
             'items.*.parent_index' => ['nullable', 'integer', 'min:0'],
         ]);
+
+        foreach ($data['items'] ?? [] as $index => $item) {
+            $hasUrl = ($item['url'] ?? null) !== null;
+            $hasContent = ($item['content_translation_id'] ?? null) !== null;
+            if ($hasUrl === $hasContent) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.url" => ['Each menu item must have exactly one destination: a URL or a linked content translation.'],
+                ]);
+            }
+
+            if (($item['url'] ?? null) !== null && ! $this->isSafeUrl($item['url'])) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.url" => ['Only relative paths and HTTP(S) URLs are allowed.'],
+                ]);
+            }
+
+            if (($item['content_translation_id'] ?? null) !== null) {
+                $translation = ContentTranslation::query()->with('content')->findOrFail($item['content_translation_id']);
+                if ($translation->locale !== $data['locale']
+                    || ! in_array($translation->content?->type, ['page', 'application', 'audio', 'video'], true)) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.content_translation_id" => ['The linked content must use the menu locale and a supported public content type.'],
+                    ]);
+                }
+            }
+        }
+
+        return $data;
+    }
+
+    private function isSafeUrl(string $url): bool
+    {
+        if (preg_match('/[\x00-\x1F\x7F]/', $url) === 1 || str_contains($url, '\\')) {
+            return false;
+        }
+
+        if (str_starts_with($url, '/') && ! str_starts_with($url, '//')) {
+            return true;
+        }
+
+        $scheme = parse_url($url, PHP_URL_SCHEME);
+
+        return in_array(strtolower((string) $scheme), ['http', 'https'], true);
     }
 
     private function replaceItems(Menu $menu, array $items): void
@@ -108,13 +152,33 @@ final class MenuController extends Controller
         }
     }
 
+    /**
+     * Flatten the menu in preorder: siblings follow their configured position,
+     * while every parent stays before its children for the admin editor.
+     */
+    private function orderedItems($items, ?int $parentId): array
+    {
+        $siblings = $items->filter(fn (MenuItem $item) => $item->parent_id === $parentId)
+            ->sortBy(fn (MenuItem $item) => [$item->position, $item->getKey()]);
+
+        $ordered = [];
+        foreach ($siblings as $item) {
+            $ordered[] = $item;
+            foreach ($this->orderedItems($items, $item->getKey()) as $child) {
+                $ordered[] = $child;
+            }
+        }
+
+        return $ordered;
+    }
+
     private function menuData(Menu $menu): array
     {
         return [
             'id' => $menu->getKey(),
             'name' => $menu->name,
             'locale' => $menu->locale,
-            'items' => $menu->items->map(fn (MenuItem $item) => [
+            'items' => collect($this->orderedItems($menu->items, null))->map(fn (MenuItem $item) => [
                 'id' => $item->getKey(),
                 'parent_id' => $item->parent_id,
                 'label' => $item->label,

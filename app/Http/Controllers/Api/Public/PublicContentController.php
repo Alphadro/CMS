@@ -48,6 +48,10 @@ final class PublicContentController extends Controller
                 'content.categories' => fn ($q) => $q->where('is_active', true),
                 'content.categories.translations' => fn ($q) => $q->where('locale', $filters['locale']),
                 'translations' => fn ($q) => $q->where('locale', $filters['locale']),
+                'translations.experiences' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
+                'translations.faqs' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
+                'translations.updates' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
+                'storeRatings',
                 'downloads' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
             ]);
         $this->orderApplications($query, $sort, $filters['locale']);
@@ -65,11 +69,42 @@ final class PublicContentController extends Controller
                 'content.categories' => fn ($q) => $q->where('is_active', true),
                 'content.categories.translations' => fn ($q) => $q->where('locale', $locale),
                 'translations' => fn ($q) => $q->where('locale', $locale),
+                'translations.experiences' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
+                'translations.faqs' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
+                'translations.updates' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
+                'storeRatings',
                 'downloads' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
             ])->firstOrFail();
         $data = $this->applicationData($application);
         $data['related_applications'] = $this->relatedApplications($application, $locale);
         return response()->json(['data' => $data]);
+    }
+
+    public function submitApplicationReport(string $slug, Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'locale' => ['required', 'string', 'max:12'],
+            'type' => ['required', Rule::in(['error', 'suggestion'])],
+            'name' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'email' => ['sometimes', 'nullable', 'email', 'max:255'],
+            'message' => ['required', 'string', 'min:10', 'max:5000'],
+        ]);
+
+        $translation = $this->publishedTranslation('application', $slug, $data['locale']);
+        $application = Application::query()->where('content_id', $translation->content_id)->firstOrFail();
+        $report = $application->reports()->create([
+            'locale' => $data['locale'],
+            'type' => $data['type'],
+            'name' => $data['name'] ?? null,
+            'email' => $data['email'] ?? null,
+            'message' => $data['message'],
+            'status' => 'pending',
+        ]);
+
+        return response()->json([
+            'data' => ['id' => $report->getKey(), 'status' => 'received'],
+            'message' => 'گزارش شما ثبت شد. از اطلاع‌رسانی شما سپاسگزاریم.',
+        ], 201);
     }
 
     public function audioVideo(Request $request): JsonResponse
@@ -336,6 +371,21 @@ final class PublicContentController extends Controller
             'total_votes' => $application->total_votes, 'average_rating' => $application->average_rating,
             'description' => $details?->description, 'prayer_text' => $details?->prayer_text,
             'privacy_policy' => $details?->privacy_policy, 'technical_info' => $details?->technical_info,
+            'store_ratings' => $application->storeRatings->map(fn ($rating) => [
+                'store' => $rating->store, 'rating' => $rating->rating,
+                'total_votes' => $rating->total_votes, 'source_url' => $rating->source_url,
+            ])->values(),
+            'experiences' => $details?->experiences->map(fn ($item) => [
+                'display_name' => $item->display_name, 'source_store' => $item->source_store,
+                'rating' => $item->rating, 'body' => $item->body,
+            ])->values() ?? [],
+            'faqs' => $details?->faqs->map(fn ($item) => [
+                'question' => $item->question, 'answer' => $item->answer,
+            ])->values() ?? [],
+            'updates' => $details?->updates->map(fn ($item) => [
+                'version' => $item->version, 'platform' => $item->platform, 'title' => $item->title,
+                'body' => $item->body, 'released_at' => $item->released_at?->toDateString(),
+            ])->values() ?? [],
             'categories' => $application->content->categories
                 ->map(fn (Category $category) => $this->categoryData($category, $translation?->locale ?? ''))->values(),
             'icon' => $byRole('icon')->first(), 'screenshots' => $byRole('screenshot'),
