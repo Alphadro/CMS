@@ -42,4 +42,17 @@ final class PublicFrontendRoutesTest extends TestCase
                 ->assertDontSee('mailto:info@yafateme.com');
         }
     }
+
+    public function test_robots_and_sitemap_are_public(): void
+    {
+        $this->get('/robots.txt')
+            ->assertOk()
+            ->assertSee('Sitemap:', false)
+            ->assertSee('Disallow: /admin', false);
+
+        $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertSee('<urlset', false)
+            ->assertSee('/applications', false);
+    }
 }

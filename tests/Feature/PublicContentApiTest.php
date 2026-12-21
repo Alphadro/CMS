@@ -52,7 +52,16 @@ final class PublicContentApiTest extends TestCase
         $applicationTranslation = $application->translations()->create([
             'locale' => 'fa',
             'description' => 'توضیح عمومی',
+            'prayer_text' => 'متن فارسی دعا',
             'technical_info' => ['minimum_os' => 'Android 10'],
+        ]);
+        $application->translations()->create([
+            'locale' => 'en',
+            'prayer_text' => 'English prayer text',
+        ]);
+        $application->translations()->create([
+            'locale' => 'ur',
+            'prayer_text' => 'اردو دعا',
         ]);
         $application->storeRatings()->create([
             'store' => 'google_play', 'rating' => 4.8, 'total_votes' => 120,
@@ -96,7 +105,12 @@ final class PublicContentApiTest extends TestCase
             ->assertJsonPath('data.store_ratings.0.store', 'google_play')
             ->assertJsonPath('data.experiences.0.display_name', 'کاربر نمونه')
             ->assertJsonCount(1, 'data.faqs')
-            ->assertJsonPath('data.updates.0.version', '1.1.0');
+            ->assertJsonPath('data.updates.0.version', '1.1.0')
+            ->assertJsonPath('data.prayer_text', 'متن فارسی دعا')
+            ->assertJsonCount(3, 'data.prayer_translations')
+            ->assertJsonPath('data.prayer_translations.0.locale', 'fa')
+            ->assertJsonPath('data.prayer_translations.1.locale', 'ur')
+            ->assertJsonPath('data.prayer_translations.2.locale', 'en');
 
         $this->getJson('/api/v1/public/applications/public-app/content?locale=fa')
             ->assertOk()->assertJsonPath('meta.total', 1)

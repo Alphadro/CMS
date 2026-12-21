@@ -68,7 +68,7 @@ final class PublicContentController extends Controller
                 'content.media',
                 'content.categories' => fn ($q) => $q->where('is_active', true),
                 'content.categories.translations' => fn ($q) => $q->where('locale', $locale),
-                'translations' => fn ($q) => $q->where('locale', $locale),
+                'translations',
                 'translations.experiences' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
                 'translations.faqs' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
                 'translations.updates' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
@@ -356,7 +356,9 @@ final class PublicContentController extends Controller
     private function applicationData(Application $application): array
     {
         $translation = $application->content->translations->first();
-        $details = $application->translations->first();
+        $locale = $translation?->locale;
+        $details = $application->translations->firstWhere('locale', $locale)
+            ?? $application->translations->first();
         $byRole = fn (string $role) => $application->content->media
             ->filter(fn (Media $media) => $media->pivot->role === $role)
             ->map(fn (Media $media) => $this->mediaData($media))
@@ -370,6 +372,18 @@ final class PublicContentController extends Controller
             'view_count' => $application->view_count, 'installation_count' => $application->installation_count,
             'total_votes' => $application->total_votes, 'average_rating' => $application->average_rating,
             'description' => $details?->description, 'prayer_text' => $details?->prayer_text,
+            'prayer_translations' => $application->translations
+                ->filter(fn ($row) => filled($row->prayer_text))
+                ->sortBy(fn ($row) => match ($row->locale) {
+                    'fa' => 0,
+                    'ur' => 1,
+                    'en' => 2,
+                    default => 9,
+                })
+                ->map(fn ($row) => [
+                    'locale' => $row->locale,
+                    'text' => $row->prayer_text,
+                ])->values(),
             'privacy_policy' => $details?->privacy_policy, 'technical_info' => $details?->technical_info,
             'store_ratings' => $application->storeRatings->map(fn ($rating) => [
                 'store' => $rating->store, 'rating' => $rating->rating,
