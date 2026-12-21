@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Api\Admin;
+namespace App\\Http\\Controllers\\Api\\Admin;
 
-use App\Models\Media;
-use App\Models\Setting;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
+use App\\Models\\Media;
+use App\\Models\\Setting;
+use Illuminate\\Http\\JsonResponse;
+use Illuminate\\Http\\Request;
+use Illuminate\\Routing\\Controller;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Validation\\ValidationException;
 
 final class SettingController extends Controller
 {
@@ -37,7 +37,20 @@ final class SettingController extends Controller
                     ]);
                 }
 
-                if ($key === 'public.logo_media_id' && $value !== null) {
+                // An empty logo selection means "remove the logo"; do not write SQL NULL
+                // into the non-null settings.value column.
+                if ($key === 'public.logo_media_id' && ($value === null || $value === '')) {
+                    Setting::query()->where('key', $key)->delete();
+                    continue;
+                }
+
+                if ($value === null) {
+                    throw ValidationException::withMessages([
+                        "settings.{$key}" => ['A site setting cannot be null. Send an empty string or omit the setting instead.'],
+                    ]);
+                }
+
+                if ($key === 'public.logo_media_id') {
                     $logoId = filter_var($value, FILTER_VALIDATE_INT);
                     if ($logoId === false || $logoId < 1
                         || ! Media::query()->where('mime_type', 'like', 'image/%')->whereKey($logoId)->exists()) {
@@ -47,9 +60,9 @@ final class SettingController extends Controller
                     }
                 }
 
-                if (! is_null($value) && ! is_scalar($value)) {
+                if (! is_scalar($value)) {
                     throw ValidationException::withMessages([
-                        "settings.{$key}" => ['A site setting must be a scalar value or null.'],
+                        "settings.{$key}" => ['A site setting must be a scalar value.'],
                     ]);
                 }
 
