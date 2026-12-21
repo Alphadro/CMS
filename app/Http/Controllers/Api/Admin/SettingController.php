@@ -44,10 +44,10 @@ final class SettingController extends Controller
                     continue;
                 }
 
+                // Null means the client did not provide a usable value for this optional
+                // field. Preserve the stored value; an explicit empty string clears it.
                 if ($value === null) {
-                    throw ValidationException::withMessages([
-                        "settings.{$key}" => ['A site setting cannot be null. Send an empty string or omit the setting instead.'],
-                    ]);
+                    continue;
                 }
 
                 if ($key === 'public.logo_media_id') {
