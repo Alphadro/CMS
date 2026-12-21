@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\\Http\\Controllers\\Api\\Admin;
+namespace App\Http\Controllers\Api\Admin;
 
-use App\\Models\\Media;
-use App\\Models\\Setting;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Routing\\Controller;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\ValidationException;
+use App\Models\Media;
+use App\Models\Setting;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class SettingController extends Controller
 {
@@ -31,7 +31,7 @@ final class SettingController extends Controller
 
         DB::transaction(function () use ($data): void {
             foreach ($data['settings'] as $key => $value) {
-                if (! is_string($key) || ! preg_match('/^public\\.[a-z][a-z0-9_.-]{0,119}$/', $key)) {
+                if (! is_string($key) || ! preg_match('/^public\.[a-z][a-z0-9_.-]{0,119}$/', $key)) {
                     throw ValidationException::withMessages([
                         'settings' => ['Only public site settings can be managed from the CMS panel. Store secrets in server environment configuration.'],
                     ]);
