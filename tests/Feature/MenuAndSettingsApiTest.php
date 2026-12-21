@@ -208,6 +208,23 @@ final class MenuAndSettingsApiTest extends TestCase
             ->assertJsonPath('data.logo_url', Storage::disk('public')->url('media/logo.png'));
     }
 
+    public function test_settings_reject_null_values_and_empty_logo_selection_removes_the_logo_setting(): void
+    {
+        $editor = $this->editor();
+
+        $this->actingAs($editor)->putJson('/api/v1/admin/settings', [
+            'settings' => ['public.site_name' => null],
+        ])->assertUnprocessable()->assertJsonValidationErrors('settings.public.site_name');
+
+        Setting::query()->create(['key' => 'public.logo_media_id', 'value' => '123']);
+
+        $this->actingAs($editor)->putJson('/api/v1/admin/settings', [
+            'settings' => ['public.logo_media_id' => null],
+        ])->assertOk();
+
+        $this->assertDatabaseMissing('settings', ['key' => 'public.logo_media_id']);
+    }
+
     private function editor(): User
     {
         $user = User::query()->create([
