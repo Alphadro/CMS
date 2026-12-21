@@ -225,6 +225,27 @@ final class MenuAndSettingsApiTest extends TestCase
         $this->assertDatabaseMissing('settings', ['key' => 'public.logo_media_id']);
     }
 
+    public function test_null_optional_setting_does_not_break_saving_or_overwrite_existing_value(): void
+    {
+        $editor = $this->editor();
+
+        Setting::query()->create(['key' => 'public.contact_phone', 'value' => '02112345678']);
+
+        $this->actingAs($editor)->putJson('/api/v1/admin/settings', [
+            'settings' => [
+                'public.contact_phone' => null,
+                'public.site_name' => 'یافاطمه',
+            ],
+        ])->assertOk()
+            ->assertJsonPath('data.public.contact_phone', '02112345678')
+            ->assertJsonPath('data.public.site_name', 'یافاطمه');
+
+        $this->assertDatabaseHas('settings', [
+            'key' => 'public.contact_phone',
+            'value' => '02112345678',
+        ]);
+    }
+
     private function editor(): User
     {
         $user = User::query()->create([
