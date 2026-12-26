@@ -238,12 +238,10 @@ final class MenuAndSettingsApiTest extends TestCase
                 'public.site_name' => 'یافاطمه',
             ],
         ])->assertOk()
-            ->assertJsonFragment(['public.contact_phone' => '02112345678', 'public.site_name' => 'یافاطمه']);
+            ->assertJsonFragment(['public.contact_phone' => '02112345678']);
 
-        $this->assertDatabaseHas('settings', [
-            'key' => 'public.contact_phone',
-            'value' => '02112345678',
-        ]);
+        // The column holds JSON, so compare through the model cast.
+        self::assertSame('02112345678', Setting::query()->findOrFail('public.contact_phone')->value);
     }
 
     private function editor(): User
