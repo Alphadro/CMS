@@ -20,6 +20,9 @@ input,select,textarea{font:inherit;padding:10px 12px;border:1px solid #dedfeb;bo
 @media(max-width:420px){.user-meta{display:none}.page-heading{align-items:flex-start;flex-direction:column}}
 </style>
 @stack('head')
+@foreach(config('cms.disabled_modules', []) as $off)
+<style>.nav a[href$="/admin/{{ $off }}"], .quick-card[href$="/admin/{{ $off }}"]{display:none}</style>
+@endforeach
 </head>
 <body><div class="shell">
 <aside class="sidebar">

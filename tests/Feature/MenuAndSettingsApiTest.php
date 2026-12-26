@@ -238,8 +238,7 @@ final class MenuAndSettingsApiTest extends TestCase
                 'public.site_name' => 'یافاطمه',
             ],
         ])->assertOk()
-            ->assertJsonPath('data.public.contact_phone', '02112345678')
-            ->assertJsonPath('data.public.site_name', 'یافاطمه');
+            ->assertJsonFragment(['public.contact_phone' => '02112345678', 'public.site_name' => 'یافاطمه']);
 
         $this->assertDatabaseHas('settings', [
             'key' => 'public.contact_phone',

@@ -44,6 +44,7 @@ final class PublicContentController extends Controller
             ->when($filters['category'] ?? null, fn ($q, $slug) => $q->whereHas('content', fn ($c) => $this->inCategory($c, $slug, $filters['locale'])))
             ->with([
                 'content.translations' => fn ($q) => $q->where('locale', $filters['locale'])->where('status', 'published'),
+                'content.author',
                 'content.media',
                 'content.categories' => fn ($q) => $q->where('is_active', true),
                 'content.categories.translations' => fn ($q) => $q->where('locale', $filters['locale']),
@@ -65,6 +66,7 @@ final class PublicContentController extends Controller
         $application = Application::query()->where('content_id', $translation->content_id)
             ->with([
                 'content.translations' => fn ($q) => $q->where('locale', $locale)->where('status', 'published'),
+                'content.author',
                 'content.media',
                 'content.categories' => fn ($q) => $q->where('is_active', true),
                 'content.categories.translations' => fn ($q) => $q->where('locale', $locale),
@@ -369,6 +371,8 @@ final class PublicContentController extends Controller
             'package_identifier' => $application->package_identifier, 'platforms' => $application->platforms,
             'view_count' => $application->view_count, 'installation_count' => $application->installation_count,
             'total_votes' => $application->total_votes, 'average_rating' => $application->average_rating,
+            'prayer_translations' => $application->prayer_translations,
+            'author' => $application->developer_name ?: $application->content->author?->name,
             'description' => $details?->description, 'prayer_text' => $details?->prayer_text,
             'privacy_policy' => $details?->privacy_policy, 'technical_info' => $details?->technical_info,
             'store_ratings' => $application->storeRatings->map(fn ($rating) => [

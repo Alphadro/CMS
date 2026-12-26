@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
+        $middleware->append(\App\Http\Middleware\EnsureModuleEnabled::class);
+        // Anonymous visitors post view counts and reports without a CSRF token.
+        $middleware->validateCsrfTokens(except: ['api/v1/public/*']);
         $middleware->alias(['active' => EnsureActiveUser::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

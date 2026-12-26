@@ -13,14 +13,14 @@ class Application extends Model
 {
     protected $fillable = [
         'content_id', 'developer_name', 'version', 'package_identifier', 'platforms',
-        'view_count', 'installation_count', 'total_votes', 'average_rating',
+        'view_count', 'installation_count', 'total_votes', 'average_rating', 'prayer_translations',
     ];
 
     protected function casts(): array
     {
         return [
             'platforms' => 'array', 'view_count' => 'integer', 'installation_count' => 'integer',
-            'total_votes' => 'integer', 'average_rating' => 'decimal:2',
+            'total_votes' => 'integer', 'average_rating' => 'decimal:2', 'prayer_translations' => 'array',
         ];
     }
 

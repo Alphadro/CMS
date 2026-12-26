@@ -228,6 +228,8 @@ final class ApplicationController extends Controller
             'average_rating' => ['sometimes', 'nullable', 'numeric', 'between:0,5'],
             'description' => ['sometimes', 'nullable', 'string'],
             'prayer_text' => ['sometimes', 'nullable', 'string'],
+            'prayer_translations' => ['sometimes', 'array:fa,ur,en'],
+            'prayer_translations.*' => ['nullable', 'string', 'max:100000'],
             'privacy_policy' => ['sometimes', 'nullable', 'string'],
             'technical_info' => ['sometimes', 'nullable', 'array'],
             'store_ratings' => ['sometimes', 'array', 'max:20'],
@@ -317,7 +319,7 @@ final class ApplicationController extends Controller
     {
         return collect($data)->only([
             'developer_name', 'version', 'package_identifier', 'platforms',
-            'view_count', 'installation_count', 'total_votes', 'average_rating',
+            'view_count', 'installation_count', 'total_votes', 'average_rating', 'prayer_translations',
         ])->all();
     }
 
@@ -520,6 +522,7 @@ final class ApplicationController extends Controller
             'installation_count' => $application->installation_count,
             'total_votes' => $application->total_votes,
             'average_rating' => $application->average_rating,
+            'prayer_translations' => $application->prayer_translations,
             'downloads' => $application->downloads->map(fn ($download) => [
                 'id' => $download->getKey(),
                 'store' => $download->store,

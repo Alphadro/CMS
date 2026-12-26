@@ -37,6 +37,9 @@ const configs = {
             ['platforms', 'سکوها (با کاما جدا کنید)', 'text'],
             ['description', 'توضیحات اپلیکیشن', 'textarea'],
             ['prayer_text', 'متن دعا', 'textarea'],
+            ['prayer_fa', 'ترجمه فارسی دعا', 'textarea'],
+            ['prayer_ur', 'ترجمه اردو', 'textarea'],
+            ['prayer_en', 'ترجمه انگلیسی', 'textarea'],
             ['privacy_policy', 'سیاست حریم خصوصی', 'textarea'],
             ['technical_info', 'اطلاعات فنی (JSON)', 'textarea'],
             ['store_ratings', 'امتیازهای هر فروشگاه', 'repeater:store_ratings'],
@@ -164,6 +167,7 @@ function valueFor(item, key) {
     if (key === 'cover_image_id') return item.cover_image?.id ?? '';
     if (key === 'media_id') return item.media?.id ?? '';
     if (key === 'category_ids' || key === 'application_ids') return item[key] || [];
+    if (/^prayer_(fa|ur|en)$/.test(key)) return item.prayer_translations?.[key.slice(7)] ?? '';
     if (key === 'downloads') return item.downloads || [];
     if (key === 'store_ratings') return item.store_ratings || [];
     if (['experiences', 'faqs', 'updates'].includes(key)) {
@@ -647,6 +651,8 @@ $('item-form').addEventListener('submit', async event => {
         const data = formData();
         if (editing && moduleName === 'audio-video') delete data.type;
         if (moduleName === 'applications') {
+            data.prayer_translations = { fa: data.prayer_fa || '', ur: data.prayer_ur || '', en: data.prayer_en || '' };
+            delete data.prayer_fa; delete data.prayer_ur; delete data.prayer_en;
             data.media = [];
             if (data.icon_id) data.media.push({ media_id: data.icon_id, role: 'icon' });
             const add = (ids, role) => (ids || []).forEach((id, index) => data.media.push({ media_id: id, role, position: index }));
